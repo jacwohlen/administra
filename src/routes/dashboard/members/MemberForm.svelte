@@ -84,13 +84,15 @@
     onclose?.();
   }
 
-  function onFormSubmit(): void {
+  function onFormSubmit(event: SubmitEvent): void {
+    event.preventDefault();
+    if (isSubmitting) return;
+    if (!managedBy && (!formData.firstname.trim() || !formData.lastname.trim())) return;
     onsubmit?.(formData);
-    onclose?.();
   }
 </script>
 
-<form class="space-y-4">
+<form class="space-y-4" onsubmit={onFormSubmit}>
   {#if managedBy}
     <p class="text-sm text-surface-600-400">
       {$_('dialog.editMember.managedHint', { values: { provider: managedBy } })}
@@ -200,18 +202,21 @@
       </button>
     </div>
   </div>
+  <footer class="flex justify-end gap-2 mt-4">
+    <button type="button" class="btn preset-tonal-surface" disabled={isSubmitting} onclick={cancel}>
+      {$_('button.cancel')}
+    </button>
+    <button
+      type="submit"
+      class="btn preset-filled-primary-500"
+      disabled={(!managedBy && (!formData.firstname.trim() || !formData.lastname.trim())) ||
+        isSubmitting}
+    >
+      {#if isSubmitting}
+        <Fa icon={faSpinner} spin />
+      {:else}
+        {isEditing ? $_('button.save') : $_('button.add')}
+      {/if}
+    </button>
+  </footer>
 </form>
-<footer class="flex justify-end gap-2 mt-4">
-  <button class="btn preset-tonal-surface" onclick={cancel}>{$_('button.cancel')}</button>
-  <button
-    class="btn preset-filled-primary-500"
-    disabled={(!managedBy && (!formData.firstname || !formData.lastname)) || isSubmitting}
-    onclick={onFormSubmit}
-  >
-    {#if isSubmitting}
-      <Fa icon={faSpinner} spin />
-    {:else}
-      {isEditing ? $_('button.save') : $_('button.add')}
-    {/if}
-  </button>
-</footer>

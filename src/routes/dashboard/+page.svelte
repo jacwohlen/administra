@@ -22,19 +22,31 @@
   export let data: PageData;
 
   let date: Dayjs = dayjs(data.date);
+  let loadedDate: Dayjs = dayjs(data.date);
   const dateFormat = 'YYYY-MM-DD';
   let trainings: Training[] = data.day.trainings;
   let todayEvents: Event[] = data.day.events;
+  let loadingDay = false;
   // Answers of an earlier day that arrive late are dropped
   let shown = 0;
 
   async function showDay(next: Dayjs) {
     date = next;
     const request = ++shown;
-    const day = await loadDayOverview(next);
-    if (request !== shown) return;
-    trainings = day.trainings;
-    todayEvents = day.events;
+    loadingDay = true;
+    try {
+      const day = await loadDayOverview(next);
+      if (request !== shown) return;
+      loadedDate = next;
+      trainings = day.trainings;
+      todayEvents = day.events;
+    } catch (e) {
+      if (request !== shown) return;
+      console.error('Failed to load day overview:', e);
+      date = loadedDate;
+    } finally {
+      if (request === shown) loadingDay = false;
+    }
   }
 
   function nextDay() {
@@ -48,22 +60,27 @@
 
 <div class="page-header">
   <div>
-    <button class="btn preset-tonal-surface" onclick={previousDay}>
+    <button
+      class="btn preset-tonal-surface"
+      aria-label="{$_('button.day')} -1"
+      onclick={previousDay}
+    >
       <Fa icon={faChevronLeft} /><span class="hidden sm:inline">{$_('button.day')}</span>
     </button>
   </div>
-  <div>
-    <h1>{date.format('dddd')}</h1>
+  <div class="text-center">
+    <h1 class="mb-0!">{date.format('dddd')}</h1>
+    <p class="text-xs text-surface-600-400">{date.format('DD.MM.YYYY')}</p>
   </div>
   <div>
-    <button class="btn preset-tonal-surface" onclick={nextDay}>
+    <button class="btn preset-tonal-surface" aria-label="{$_('button.day')} +1" onclick={nextDay}>
       <span class="hidden sm:inline">{$_('button.day')}</span><Fa icon={faChevronRight} />
     </button>
   </div>
 </div>
 
 <!-- Trainings Section -->
-<section class="mb-6">
+<section class="mb-6 transition-opacity {loadingDay ? 'opacity-50 pointer-events-none' : ''}">
   {#if trainings.length == 0}
     <div class="empty-state">
       {$_('page.dashboard.noTrainingsToday')}
@@ -87,7 +104,7 @@
           <span class="flex-none">
             <a
               class="btn preset-tonal-primary"
-              href="/dashboard/trainings/{t.id}/{date.format(dateFormat)}"
+              href="/dashboard/trainings/{t.id}/{loadedDate.format(dateFormat)}"
               aria-label={$_('button.trackAttendance')}
             >
               <Fa icon={faClipboardCheck} />

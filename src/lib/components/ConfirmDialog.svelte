@@ -30,12 +30,12 @@
   onclick={(e) => {
     // Stop here so a dialog underneath stays open
     e.stopPropagation();
-    oncancel();
+    if (!busy) oncancel();
   }}
   onkeydown={(e) => {
     if (e.key !== 'Escape') return;
     e.stopPropagation();
-    oncancel();
+    if (!busy) oncancel();
   }}
 >
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -43,7 +43,7 @@
     <h3>{title}</h3>
     <p class="mb-4">{message}</p>
     <div class="flex justify-end gap-2">
-      <button type="button" class="btn preset-tonal-surface" onclick={oncancel}>
+      <button type="button" class="btn preset-tonal-surface" disabled={busy} onclick={oncancel}>
         {$_('button.cancel')}
       </button>
       <button type="button" class="btn preset-filled-error-500" disabled={busy} onclick={onconfirm}>

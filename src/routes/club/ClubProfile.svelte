@@ -18,6 +18,7 @@
   details={profile.details}
   detailsHint
   showAttendance={profile.member.isMine}
+  linkToTraining={false}
   achievements={profile}
   {children}
 />

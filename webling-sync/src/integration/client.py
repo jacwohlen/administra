@@ -7,6 +7,7 @@ result, or an error {code, message, details, hint} with an HTTP status
 functions directly (tests/psql_transport.py).
 """
 import json
+from urllib.parse import urlsplit
 
 import requests
 
@@ -64,15 +65,26 @@ class Reply:
 
 def requests_transport(timeout=(10, 300)):
     """The real transport: one POST per call. The apply of a whole club
-    takes about a second; the read timeout only stops a hung connection."""
+    takes about a second; the read timeout only stops a hung connection.
+    Redirects are disabled so the apikey header cannot be forwarded elsewhere."""
     def post(url, headers, body):
-        return requests.post(url, headers=headers, data=json.dumps(body), timeout=timeout)
+        return requests.post(url, headers=headers, data=json.dumps(body), timeout=timeout,
+                             allow_redirects=False)
     return post
+
+
+def _validate_url(url):
+    parsed = urlsplit(url)
+    if parsed.scheme == 'https' and parsed.netloc:
+        return url.rstrip('/')
+    if parsed.scheme == 'http' and parsed.hostname in ('localhost', '127.0.0.1'):
+        return url.rstrip('/')
+    raise ValueError("SUPABASE_URL must use https:// (or http://localhost for local dev)")
 
 
 class Client:
     def __init__(self, url, key, transport=None):
-        self.url = url.rstrip('/')
+        self.url = _validate_url(url)
         self.headers = {**auth_headers(key), 'Content-Type': 'application/json'}
         self.transport = transport or requests_transport()
 

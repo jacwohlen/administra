@@ -3,6 +3,10 @@ set -e
 
 # Determine which environment to use (defaults to prod)
 ENV=${ENV:-prod}
+if [[ ! "$ENV" =~ ^[a-zA-Z0-9_-]+$ ]]; then
+    echo "Error: Invalid ENV value"
+    exit 1
+fi
 
 # Source the appropriate environment file
 ENV_FILE="$(dirname "$0")/.env.${ENV}"

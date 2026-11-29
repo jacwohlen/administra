@@ -27,6 +27,7 @@ export interface MemberWithStreak {
   isPresent: boolean;
   trainerRole: TrainerRole;
   streak: boolean[];
+  streakCount?: number;
   membership_status?: MembershipStatus;
 }
 
@@ -61,20 +62,32 @@ export function buildMembersWithStreaks(
   const { memberSeqs, totalDates } = buildStreakMap(streakRows);
   const seqNumbers = Array.from({ length: totalDates }, (_, i) => i + 1);
 
-  return checklistData.map((item) => ({
-    id: item.memberId,
-    firstname: item.firstname,
-    lastname: item.lastname,
-    labels: item.labels,
-    img: item.img,
-    isPresent: item.date ? true : false,
-    trainerRole: item.trainerRole || 'attendee',
-    membership_status: item.membership_status ?? undefined,
-    streak: seqNumbers.map((seq) => memberSeqs.get(Number(item.memberId))?.has(seq) ?? false)
-  }));
+  return checklistData.map((item) => {
+    const seqs = memberSeqs.get(Number(item.memberId));
+    const streak = seqNumbers.map((seq) => seqs?.has(seq) ?? false);
+    let streakCount = 0;
+    for (const attended of streak) if (attended) streakCount++;
+    return {
+      id: item.memberId,
+      firstname: item.firstname,
+      lastname: item.lastname,
+      labels: item.labels,
+      img: item.img,
+      isPresent: item.date ? true : false,
+      trainerRole: item.trainerRole || 'attendee',
+      membership_status: item.membership_status ?? undefined,
+      streak,
+      streakCount
+    };
+  });
 }
 
-type ChecklistSortable = Pick<MemberWithStreak, 'firstname' | 'lastname' | 'isPresent' | 'streak'>;
+type ChecklistSortable = Pick<
+  MemberWithStreak,
+  'firstname' | 'lastname' | 'isPresent' | 'streak' | 'streakCount'
+>;
+
+const deCollator = new Intl.Collator('de');
 
 /**
  * Comparator for the check-in list: present members first, then by how many of
@@ -84,11 +97,12 @@ type ChecklistSortable = Pick<MemberWithStreak, 'firstname' | 'lastname' | 'isPr
  */
 export function compareChecklistMembers(a: ChecklistSortable, b: ChecklistSortable): number {
   if (a.isPresent !== b.isPresent) return a.isPresent ? -1 : 1;
-  const frequency = (m: ChecklistSortable) => m.streak.filter(Boolean).length;
+  const freqA = a.streakCount ?? a.streak.filter(Boolean).length;
+  const freqB = b.streakCount ?? b.streak.filter(Boolean).length;
   return (
-    frequency(b) - frequency(a) ||
-    a.lastname.localeCompare(b.lastname, 'de') ||
-    a.firstname.localeCompare(b.firstname, 'de')
+    freqB - freqA ||
+    deCollator.compare(a.lastname, b.lastname) ||
+    deCollator.compare(a.firstname, b.firstname)
   );
 }
 

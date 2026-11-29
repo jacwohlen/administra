@@ -27,6 +27,15 @@ describe('parseClubConfig', () => {
       expect(c.name).toBe(DEFAULT_CLUB_CONFIG.name);
       expect(c.url).toBe(DEFAULT_CLUB_CONFIG.url);
     });
+
+    it('rejects non-http(s) URLs for club url and unsafe paths for club logo', () => {
+      const c = parseClubConfig({
+        PUBLIC_CLUB_URL: 'javascript:alert(1)',
+        PUBLIC_CLUB_LOGO: '//evil.example/logo.png'
+      });
+      expect(c.url).toBe(DEFAULT_CLUB_CONFIG.url);
+      expect(c.logo).toBe(DEFAULT_CLUB_CONFIG.logo);
+    });
   });
 
   describe('contactEmail', () => {

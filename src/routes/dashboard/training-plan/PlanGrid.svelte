@@ -251,7 +251,11 @@
   });
 
   function monthLabel(date: string) {
-    return new Date(date).toLocaleDateString($locale ?? 'de', { month: 'long', year: 'numeric' });
+    const [y, m, d] = date.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString($locale ?? 'de', {
+      month: 'long',
+      year: 'numeric'
+    });
   }
 
   /** Names the row's controls for screen readers: "Fr 06.11.2026 · Randori" */
@@ -260,12 +264,16 @@
     return `${day} ${dayjs(row.date).format('DD.MM.YYYY')} · ${row.training.title}`;
   }
 
+  let trainers = $derived(members.filter((m) => m.trainer));
+  let others = $derived(members.filter((m) => !m.trainer));
+
   const today = dayjs().format('YYYY-MM-DD');
-  // With several trainings the first column also names the training
+  // With several trainings the first column also names the training; switch to
+  // the 6-column table at md: (768px) so Topic and Notes stay usable on tablets.
   let cols = $derived(
     several
-      ? 'sm:grid-cols-[8rem_13rem_minmax(0,1fr)_minmax(0,1fr)_4.5rem_1rem]'
-      : 'sm:grid-cols-[4.5rem_13rem_minmax(0,1fr)_minmax(0,1fr)_4.5rem_1rem]'
+      ? 'md:grid-cols-[8rem_13rem_minmax(0,1fr)_minmax(0,1fr)_4.5rem_1rem]'
+      : 'md:grid-cols-[4.5rem_13rem_minmax(0,1fr)_minmax(0,1fr)_4.5rem_1rem]'
   );
 </script>
 
@@ -298,7 +306,7 @@
 
 <div bind:this={grid} class="text-sm">
   <div
-    class="hidden sm:grid {cols} gap-x-2 px-1 pb-1 border-b border-surface-300-700 text-xs font-semibold text-surface-600-400"
+    class="hidden md:grid {cols} gap-x-2 px-1 pb-1 border-b border-surface-300-700 text-xs font-semibold text-surface-600-400"
   >
     <span>{$_('page.trainingPlan.grid.date')}</span>
     <span>{$_('page.trainingPlan.trainer')}</span>
@@ -325,11 +333,11 @@
           ? 'bg-primary-500/10'
           : ''}"
       >
-        <div class="leading-tight self-start sm:self-center pt-1 sm:pt-0 min-w-0">
+        <div class="leading-tight self-start md:self-center pt-1 md:pt-0 min-w-0">
           {#if several}
             <!-- The training next to the weekday, as on its chip; on phones above the fields -->
             <div class="text-xs text-surface-600-400 truncate" title={row.training.title}>
-              {$_('weekdayShort.' + row.training.weekday)}<span class="hidden sm:inline"
+              {$_('weekdayShort.' + row.training.weekday)}<span class="hidden md:inline"
                 >{' · ' + row.training.title}</span
               >
             </div>
@@ -342,13 +350,13 @@
             {dayjs(row.date).format('DD.MM.')}
           </div>
           <!-- On phones the save state sits under the date -->
-          <div class="sm:hidden h-4 mt-0.5">{@render saveState(row)}</div>
+          <div class="md:hidden h-4 mt-0.5">{@render saveState(row)}</div>
         </div>
 
-        <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-1 sm:contents">
+        <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-1 md:contents">
           {#if several}
             <div
-              class="col-span-2 sm:hidden text-xs font-semibold truncate"
+              class="col-span-2 md:hidden text-xs font-semibold truncate"
               title={row.training.title}
             >
               {row.training.title}
@@ -356,9 +364,11 @@
           {/if}
           <TrainerSelect
             {members}
+            {trainers}
+            {others}
             bind:value={drafts[k].trainer}
             openLabel={openLabels.get(row.training.id)}
-            class="select h-10 sm:h-9 py-0 text-sm {off ? 'opacity-50' : ''}"
+            class="select h-11 md:h-9 py-0 text-base md:text-sm {off ? 'opacity-50' : ''}"
             aria-label={$_('page.trainingPlan.trainer')}
             data-row={i}
             data-col="trainer"
@@ -367,7 +377,7 @@
             onkeydown={(e: KeyboardEvent) => onKey(e, i, 'trainer')}
           />
           <label
-            class="flex items-center justify-center gap-1.5 min-h-10 px-1 sm:hidden text-xs cursor-pointer"
+            class="flex items-center justify-center gap-1.5 min-h-11 px-1 md:hidden text-xs cursor-pointer"
           >
             <input
               type="checkbox"
@@ -379,12 +389,13 @@
             <span>{$_('page.trainingPlan.cancelled')}</span>
           </label>
           <input
-            class="input h-10 sm:h-9 py-0 text-sm col-span-2 sm:col-span-1 {off
+            class="input h-11 md:h-9 py-0 text-base md:text-sm col-span-2 md:col-span-1 {off
               ? 'opacity-50'
               : ''}"
             type="text"
             list="grid-topics"
             placeholder={$_('page.trainingPlan.topic')}
+            aria-label={$_('page.trainingPlan.topic')}
             bind:value={drafts[k].topic}
             data-row={i}
             data-col="topic"
@@ -395,9 +406,10 @@
             onpaste={(e) => onPaste(e, i, 'topic')}
           />
           <input
-            class="input h-10 sm:h-9 py-0 text-sm col-span-2 sm:col-span-1"
+            class="input h-11 md:h-9 py-0 text-base md:text-sm col-span-2 md:col-span-1"
             type="text"
             placeholder={$_('page.trainingPlan.notes')}
+            aria-label={$_('page.trainingPlan.notes')}
             bind:value={drafts[k].notes}
             data-row={i}
             data-col="notes"
@@ -407,7 +419,7 @@
             onkeydown={(e) => onKey(e, i, 'notes')}
             onpaste={(e) => onPaste(e, i, 'notes')}
           />
-          <label class="hidden sm:flex justify-center items-center h-9 cursor-pointer">
+          <label class="hidden md:flex justify-center items-center h-9 cursor-pointer">
             <input
               type="checkbox"
               class="checkbox"
@@ -422,13 +434,13 @@
           </label>
         </div>
 
-        <span class="hidden sm:inline-flex justify-center" aria-live="polite">
+        <span class="hidden md:inline-flex justify-center" aria-live="polite">
           {@render saveState(row)}
         </span>
 
         {#if row.break || row.events.length > 0}
           <div
-            class="col-start-2 sm:col-start-2 sm:col-span-4 flex flex-wrap gap-1 text-xs text-surface-600-400"
+            class="col-start-2 md:col-start-2 md:col-span-4 flex flex-wrap gap-1 text-xs text-surface-600-400"
           >
             {#if row.break}
               <span

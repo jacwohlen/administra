@@ -98,8 +98,9 @@
 
       statusUrl = ((await response.json()) as { statusUrl?: string | null }).statusUrl ?? null;
       submitted = true;
-    } catch (e) {
-      error = e instanceof Error ? e.message : 'Unknown error';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      error = $_('page.trialRegistration.submitError');
     } finally {
       submitting = false;
     }
@@ -233,7 +234,14 @@
 
         <label class="label">
           <span>{$_('page.trialRegistration.birthday')} *</span>
-          <input class="input" bind:value={birthday} type="date" required />
+          <input
+            class="input"
+            bind:value={birthday}
+            type="date"
+            max={new Date().toISOString().slice(0, 10)}
+            autocomplete="bday"
+            required
+          />
         </label>
 
         <label class="label">
@@ -301,7 +309,7 @@
         </label>
 
         {#if error}
-          <div class="flex items-center gap-4 p-4 rounded-lg preset-filled-error-500">
+          <div role="alert" class="flex items-center gap-4 p-4 rounded-lg preset-filled-error-500">
             <p class="flex-1">{error}</p>
           </div>
         {/if}

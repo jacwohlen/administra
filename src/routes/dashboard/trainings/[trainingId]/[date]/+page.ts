@@ -14,23 +14,24 @@ import { buildMembersWithStreaks } from '#lib/trainingUtils.ts';
 import { breakOn } from '#lib/trainingPlanUtils.ts';
 import { displayConfig, loadAppSettings } from '#lib/appSettings.ts';
 
-export const load = (async ({ params }) => {
+export const load = (async ({ params, parent }) => {
   // Page loads run concurrently with the root layout load, so the streak
   // waits for any admin-configured streak length; every other query starts
   // right away instead of one round trip later.
   const settings = loadAppSettings();
   const [
+    parentData,
     checklistResult,
     streakResult,
     { data: topBadges },
     { data: grades },
     { data: medalCounts },
     { data: trialMembers },
-    { data: trialStarts },
     { data: planned },
     { data: planSession },
     { data: planBreaks }
   ] = await Promise.all([
+    parent(),
     supabaseClient
       .rpc('get_checklist_members', {
         d: params.date,
@@ -51,12 +52,6 @@ export const load = (async ({ params }) => {
     supabaseClient
       .from('view_trial_members')
       .select('id, attendedCount, trialStatus, trialConfirmedAt'),
-    // First trial session per candidate in this training, picked when assigned
-    supabaseClient
-      .from('participants')
-      .select('memberId, trialStartDate')
-      .eq('trainingId', params.trainingId)
-      .not('trialStartDate', 'is', null),
     // Trainingsplanung: what the TK planned for this date
     supabaseClient
       .from('training_plan_trainings')
@@ -112,8 +107,14 @@ export const load = (async ({ params }) => {
   const trialCountMap: Record<string, number> = {};
   const trialMap: Record<string, ChecklistTrial> = {};
   const startDates = new Map<number, string>();
-  for (const s of (trialStarts ?? []) as { memberId: number; trialStartDate: string }[]) {
-    startDates.set(s.memberId, s.trialStartDate);
+  const layoutParticipants =
+    (
+      parentData as unknown as {
+        participants?: { memberId: number; trialStartDate?: string | null }[];
+      }
+    ).participants ?? [];
+  for (const s of layoutParticipants) {
+    if (s.trialStartDate) startDates.set(s.memberId, s.trialStartDate);
   }
   if (Array.isArray(trialMembers)) {
     for (const t of trialMembers as {
