@@ -1,5 +1,6 @@
 import type { RequestHandler } from '@sveltejs/kit';
 import { summarizeCspReport } from '#lib/server/cspReport.ts';
+import { readTextLimited } from '#lib/server/readBody.ts';
 
 /**
  * Receives Content Security Policy violation reports from browsers (the
@@ -7,8 +8,8 @@ import { summarizeCspReport } from '#lib/server/cspReport.ts';
  * one line per report to the Netlify function log.
  */
 export const POST: RequestHandler = async ({ request }) => {
-  const raw = await request.text();
-  if (raw.length <= 20_000) {
+  const raw = await readTextLimited(request, 20_000);
+  if (raw !== null) {
     try {
       const line = summarizeCspReport(JSON.parse(raw));
       if (line) console.warn(line);

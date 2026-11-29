@@ -266,6 +266,7 @@
       <NewMemberForm
         lastname={newMember.lastname}
         firstname={newMember.firstname}
+        isSubmitting={saving}
         onclose={() => (showNewMemberForm = false)}
         onsubmit={handleNewMemberSubmit}
       />

@@ -6,11 +6,24 @@
   import { _ } from 'svelte-i18n';
 
   /** Podium for the top three of a section, followed by places 4 to 10. */
-  let { section, entries, href }: { section: string; entries: Athletes[]; href: string } = $props();
+  let {
+    section,
+    entries,
+    href,
+    images: providedImages
+  }: {
+    section: string;
+    entries: Athletes[];
+    href: string;
+    /** Pre-batched avatar map from TopRankings; falls back to fetching if omitted. */
+    images?: Record<number, string | null>;
+  } = $props();
 
-  let images: Record<number, string | null> = $state({});
+  let localImages: Record<number, string | null> = $state({});
+  let images = $derived(providedImages ?? localImages);
 
   $effect(() => {
+    if (providedImages !== undefined) return;
     const ids = entries.slice(0, 3).map((e) => e.memberId);
     if (ids.length === 0) return;
     supabaseClient
@@ -18,7 +31,7 @@
       .select('id, img')
       .in('id', ids)
       .then(({ data }) => {
-        images = Object.fromEntries(
+        localImages = Object.fromEntries(
           ((data ?? []) as { id: number; img: string | null }[]).map((m) => [m.id, m.img])
         );
       });
@@ -50,6 +63,10 @@
                 <img
                   src={images[e.memberId]}
                   alt="{e.firstname} {e.lastname}"
+                  loading="lazy"
+                  decoding="async"
+                  width={place === 0 ? 64 : 48}
+                  height={place === 0 ? 64 : 48}
                   class="rounded-full object-cover {place === 0 ? 'size-16' : 'size-12'}"
                   class:ring-2={place === 0}
                   class:ring-primary-500={place === 0}

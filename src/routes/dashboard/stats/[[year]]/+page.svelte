@@ -18,9 +18,14 @@
   import BadgeLeaderboard from './BadgeLeaderboard.svelte';
   import StatsSection from './StatsSection.svelte';
   import TopRankings from './TopRankings.svelte';
+  import { loadCharts } from './charts';
   import { loadTopEventCoaches, loadTopEventParticipants, loadTopTrainers } from './rankings';
 
   let { data }: { data: PageData } = $props();
+
+  // Start downloading Carbon Charts in parallel with the stats RPCs instead of
+  // waiting until the first chart's data resolves.
+  void loadCharts();
 
   let yearmode = $derived(data.yearmode);
   let year = $derived(data.year);

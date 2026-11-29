@@ -45,6 +45,29 @@ function text(raw: string | undefined, fallback: string): string {
   return value ? value : fallback;
 }
 
+/** Only http(s) URLs are allowed as external links (prevents javascript: / data: URIs). */
+export function safeHttpUrl(raw: unknown, fallback: string): string {
+  const value = typeof raw === 'string' ? raw.trim() : '';
+  if (!value) return fallback;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return value;
+  } catch {
+    // Malformed URL: fall back
+  }
+  return fallback;
+}
+
+/** Club logo: http(s) URL or an app-relative path under static/ (not protocol-relative //). */
+export function safeLogoUrl(raw: unknown, fallback: string): string {
+  const value = typeof raw === 'string' ? raw.trim() : '';
+  if (!value) return fallback;
+  if (value.startsWith('/') && !value.startsWith('//') && !/[\s\r\n]/.test(value)) {
+    return value;
+  }
+  return safeHttpUrl(value, fallback);
+}
+
 function optionalText(raw: string | undefined): string | null {
   const value = raw?.trim();
   return value ? value : null;
@@ -78,8 +101,8 @@ export function parseClubConfig(
 ): ClubConfig {
   return {
     name: text(raw.PUBLIC_CLUB_NAME, defaults.name),
-    url: text(raw.PUBLIC_CLUB_URL, defaults.url),
-    logo: text(raw.PUBLIC_CLUB_LOGO, defaults.logo),
+    url: safeHttpUrl(raw.PUBLIC_CLUB_URL, defaults.url),
+    logo: safeLogoUrl(raw.PUBLIC_CLUB_LOGO, defaults.logo),
     contactEmail: optionalText(raw.PUBLIC_CLUB_CONTACT_EMAIL) ?? defaults.contactEmail,
     sections: list(raw.PUBLIC_CLUB_SECTIONS, defaults.sections),
     trialSessionThreshold: positiveInt(

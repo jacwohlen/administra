@@ -48,7 +48,10 @@ function failure(code: NotifyErrorCode, status: number) {
 export const GET: RequestHandler = async ({ locals }) => {
   const { session } = await locals.safeGetSession();
   if (!session) return failure('not_signed_in', 401);
-  return Response.json({ mode: planMailMode() });
+  return Response.json(
+    { mode: planMailMode() },
+    { headers: { 'Cache-Control': 'private, max-age=300' } }
+  );
 };
 
 /** Logged for a mail simulated outside production */

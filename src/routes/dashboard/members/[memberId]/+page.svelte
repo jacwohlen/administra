@@ -16,9 +16,7 @@
     faUpload
   } from '@fortawesome/free-solid-svg-icons';
   import { supabaseClient } from '#lib/supabase.ts';
-  import { error as err } from '@sveltejs/kit';
   import Fa from 'svelte-fa';
-  import { fromBlob } from 'image-resize-compress';
   import { blobToDataUrl } from '#lib/imageUtils.ts';
   import dayjs, { type Dayjs } from 'dayjs';
   import { goto, invalidate } from '$app/navigation';
@@ -59,27 +57,74 @@
     ...visibleLabels(data.labels)
   ]);
 
+  let highResPhoto = $state<string | null>(null);
+  let displayPhoto = $derived(highResPhoto ?? data.img ?? null);
+
+  // Upgrade the 128px thumbnail to the full 512px Storage image after render so
+  // navigation never waits on the storage download.
+  $effect(() => {
+    const id = data.id;
+    const uploaded = data.imgUploaded;
+    const hasThumb = Boolean(data.img);
+    highResPhoto = null;
+    if (!hasThumb || !uploaded) return;
+
+    let active = true;
+    let objectUrl: string | null = null;
+    supabaseClient.storage
+      .from('avatars')
+      .download(avatarPath(id, dayjs(uploaded)))
+      .then(({ data: blob, error }) => {
+        if (!active) return;
+        if (blob) {
+          objectUrl = URL.createObjectURL(blob);
+          highResPhoto = objectUrl;
+        } else if (error) {
+          console.error('Error loading the profile picture:', error);
+        }
+      });
+
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  });
+
   function refresh() {
     invalidate('app:member:' + data.id);
   }
 
   async function handlePhotoChange(event: Event) {
     const input = event.target as HTMLInputElement;
-    if (input.files && input.files[0]) {
-      const file: File = input.files[0];
-      const newTimeStamp = dayjs();
-      const oldTimeStamp = data.imgUploaded;
-      loadingImage = true;
-      const url = await uploadNewProfilePictureToStorage(newTimeStamp, file);
-      await updateSupabaseMember(file, newTimeStamp);
-      await removeOldProfilePictureFromStorage(oldTimeStamp);
+    if (!input.files || !input.files[0]) return;
+    const file: File = input.files[0];
+    const newTimeStamp = dayjs();
+    const oldTimeStamp = data.imgUploaded;
+    loadingImage = true;
+    try {
+      const { fromBlob } = await import('image-resize-compress');
+      const url = await uploadNewProfilePictureToStorage(fromBlob, newTimeStamp, file);
+      await updateSupabaseMember(fromBlob, file, newTimeStamp);
+      await removeOldProfilePictureFromStorage(oldTimeStamp).catch((e) =>
+        console.error('Error removing old profile picture:', e)
+      );
       data.img = url;
       data.imgUploaded = newTimeStamp;
+      highResPhoto = url;
+    } catch (e) {
+      console.error('Error uploading profile picture:', e);
+      toaster.error({ title: $_('dialog.editMember.updateError') });
+    } finally {
       loadingImage = false;
+      input.value = '';
     }
   }
 
-  async function updateSupabaseMember(file: File, timeStamp: Dayjs) {
+  async function updateSupabaseMember(
+    fromBlob: typeof import('image-resize-compress').fromBlob,
+    file: File,
+    timeStamp: Dayjs
+  ) {
     const blob = await fromBlob(file, { quality: 80, width: 128, format: 'webp' });
     const url = await blobToDataUrl(blob);
 
@@ -89,7 +134,7 @@
       .eq('id', data.id);
 
     if (error) {
-      throw err(404, error.message);
+      throw error;
     }
   }
 
@@ -101,12 +146,16 @@
         .remove([oldFileName]);
 
       if (deleteError) {
-        throw err(404, deleteError.message);
+        throw deleteError;
       }
     }
   }
 
-  async function uploadNewProfilePictureToStorage(timestamp: Dayjs, file: File) {
+  async function uploadNewProfilePictureToStorage(
+    fromBlob: typeof import('image-resize-compress').fromBlob,
+    timestamp: Dayjs,
+    file: File
+  ) {
     const newFileName = avatarPath(data.id, timestamp);
     const blob = await fromBlob(file, { quality: 80, width: 512, format: 'webp' });
     const url = await blobToDataUrl(blob);
@@ -119,7 +168,7 @@
       });
 
     if (uploadError) {
-      throw err(404, uploadError.message);
+      throw uploadError;
     }
 
     return url;
@@ -127,20 +176,30 @@
 
   async function resetImage() {
     loadingImage = true;
-    const { error } = await supabaseClient
-      .from('members')
-      .update({ img: null, imgUploaded: null })
-      .eq('id', data.id)
-      .select();
+    try {
+      const oldUploaded = data.imgUploaded;
+      const { error } = await supabaseClient
+        .from('members')
+        .update({ img: null, imgUploaded: null })
+        .eq('id', data.id)
+        .select();
 
-    if (error) {
-      throw err(404, error.message);
+      if (error) {
+        throw error;
+      }
+
+      await removeOldProfilePictureFromStorage(oldUploaded).catch((e) =>
+        console.error('Error removing old profile picture:', e)
+      );
+      data.img = undefined;
+      data.imgUploaded = undefined;
+      highResPhoto = null;
+    } catch (e) {
+      console.error('Error removing profile picture:', e);
+      toaster.error({ title: $_('dialog.editMember.updateError') });
+    } finally {
+      loadingImage = false;
     }
-
-    await removeOldProfilePictureFromStorage(data.imgUploaded);
-    data.img = undefined;
-    data.imgUploaded = undefined;
-    loadingImage = false;
   }
 
   function selectFiles() {
@@ -198,8 +257,9 @@
         throw error;
       }
 
-      // Show success toast
+      // Show success toast and close only after save succeeds
       toaster.success({ title: $_('dialog.editMember.updateSuccess') });
+      showEditFormDialog = false;
 
       // Invalidate the data to refresh
       invalidate('app:member:' + data.id);
@@ -259,6 +319,12 @@
     }
   }
 </script>
+
+<svelte:window
+  onkeydown={(e) => {
+    if (e.key === 'Escape' && showPhotoMenu) showPhotoMenu = false;
+  }}
+/>
 
 <div class="space-y-4">
   <div class="page-header-back">
@@ -419,7 +485,7 @@
       id={memberId}
       firstname={data.firstname}
       lastname={data.lastname}
-      photo={data.img ?? null}
+      photo={displayPhoto}
       {tags}
       showId
       details={{ birthday: data.birthday, mobile: data.mobile, email: data.email }}
@@ -437,7 +503,7 @@
           {/if}
           <button
             type="button"
-            class="absolute bottom-0 right-0 size-9 rounded-full preset-filled-surface-950-50 flex items-center justify-center shadow-lg ring-2 ring-surface-50-950"
+            class="absolute bottom-0 right-0 size-11 rounded-full preset-filled-surface-950-50 flex items-center justify-center shadow-lg ring-2 ring-surface-50-950"
             title={$_('page.members.photo.change')}
             aria-label={$_('page.members.photo.change')}
             aria-expanded={showPhotoMenu}
@@ -446,14 +512,8 @@
             <Fa icon={faCamera} size="sm" />
           </button>
           {#if showPhotoMenu}
-            <!-- svelte-ignore a11y_no_static_element_interactions -->
-            <div
-              class="fixed inset-0 z-40"
-              onclick={() => (showPhotoMenu = false)}
-              onkeydown={(e) => {
-                if (e.key === 'Escape') showPhotoMenu = false;
-              }}
-            ></div>
+            <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+            <div class="fixed inset-0 z-40" onclick={() => (showPhotoMenu = false)}></div>
             <div
               class="absolute left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 top-full mt-2 z-50 card p-2 w-56 shadow-xl bg-surface-50-950 border border-surface-300-700 flex flex-col gap-1"
             >

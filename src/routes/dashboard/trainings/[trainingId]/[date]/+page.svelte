@@ -57,9 +57,11 @@
 
   // Every word starts a last or first name, as on the event check-in
   const filterData = () => {
-    filteredData = data.participants
-      .filter((p) => matchesCheckinSearch({ ...p, attended: p.isPresent }, searchterm))
-      .sort(compareChecklistMembers);
+    const q = searchterm.trim();
+    const list = q
+      ? data.participants.filter((p) => matchesCheckinSearch({ ...p, attended: p.isPresent }, q))
+      : [...data.participants];
+    filteredData = list.sort(compareChecklistMembers);
   };
 
   function clearSearch() {
@@ -67,7 +69,16 @@
     filterData();
   }
 
-  filterData();
+  // Keep filteredData in sync across week changes and browser Back/Forward, and
+  // reset rollback tracking so an error on one date cannot revert to another.
+  $effect(() => {
+    void data.trainingId;
+    void data.date;
+    void data.participants;
+    pendingChange.clear();
+    confirmed.clear();
+    filterData();
+  });
 
   async function changePresence(detail: {
     member: MMember;
@@ -149,8 +160,14 @@
       .select('members(*)')
       .single();
 
+    if (d.error) {
+      console.error('Adding participant failed:', d.error);
+      toaster.error({ title: $_('page.trainings.attendanceSaveError') });
+      return;
+    }
+
     if (d.data?.members) {
-      const newMember = { ...(d.data.members as unknown as MMember), streak: [] };
+      const newMember = { ...(d.data.members as unknown as MMember), streak: [], streakCount: 0 };
       data.participants.push(newMember);
     }
     _changePresence(detail.member, true, 'attendee');
@@ -182,11 +199,16 @@
         });
       }
     } else {
-      await supabaseClient
+      const { error } = await supabaseClient
         .from('participants')
         .delete()
         .eq('trainingId', data.trainingId)
         .eq('memberId', detail.member.id);
+      if (error) {
+        console.error('Removing participant failed:', error);
+        toaster.error({ title: $_('page.trainings.removeParticipantError') });
+        return;
+      }
     }
     const index = data.participants.findIndex((p) => p.id === detail.member.id);
     if (index > -1) {
@@ -300,6 +322,7 @@
 <div class="page-header">
   <button
     class="btn preset-tonal-surface"
+    aria-label="{$_('button.week')} -1"
     onclick={previousWeek}
     onpointerenter={() => preloadWeek(-1)}
     ontouchstart={() => preloadWeek(-1)}
@@ -311,6 +334,7 @@
   <h3>{formattedDate}</h3>
   <button
     class="btn preset-tonal-surface"
+    aria-label="{$_('button.week')} +1"
     onclick={nextWeek}
     onpointerenter={() => preloadWeek(1)}
     ontouchstart={() => preloadWeek(1)}

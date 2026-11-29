@@ -13,6 +13,8 @@ W1-W4 and W6 carry the API key as a query parameter, so no URL may reach
 the log (see integration/safe_log.py): every failure becomes a
 WeblingError with method, path and status only.
 """
+import re
+
 import requests
 
 
@@ -21,10 +23,19 @@ class WeblingError(Exception):
 
 
 TIMEOUT = (10, 120)
+_DOMAIN = re.compile(r'^[a-z0-9-]+$', re.IGNORECASE)
+
+
+def _require_int(value, what):
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise WeblingError(f"Invalid {what}")
+    return value
 
 
 class WeblingApi:
     def __init__(self, domain, api_key, email=None, password=None, list_call=True):
+        if not isinstance(domain, str) or not _DOMAIN.match(domain):
+            raise ValueError("WEBLING_DOMAIN must be a subdomain label (letters, digits, hyphens)")
         self.base = f"https://{domain}.webling.ch"
         self.api_key = api_key
         self.email = email
@@ -41,7 +52,8 @@ class WeblingApi:
         (without the URL)."""
         try:
             response = requests.get(f"{self.base}/api/1/{path}",
-                                    params={'apikey': self.api_key, **params}, timeout=TIMEOUT)
+                                    params={'apikey': self.api_key, **params}, timeout=TIMEOUT,
+                                    allow_redirects=False)
         except requests.RequestException as err:
             raise WeblingError(f"Webling GET /api/1/{path} failed: {type(err).__name__}") from None
         if not response.ok:
@@ -60,10 +72,11 @@ class WeblingApi:
 
     def group_title(self, group_id):
         """W2: a member group's title."""
-        body = self.get(f"membergroup/{group_id}", format='full')
+        gid = _require_int(group_id, 'group id')
+        body = self.get(f"membergroup/{gid}", format='full')
         title = (body.get('properties') or {}).get('title') if isinstance(body, dict) else None
         if not isinstance(title, str):
-            raise WeblingError(f"Webling GET /api/1/membergroup/{group_id}: no title")
+            raise WeblingError(f"Webling GET /api/1/membergroup/{gid}: no title")
         return title
 
     def calendars(self):
@@ -76,19 +89,21 @@ class WeblingApi:
 
     def calendar(self, calendar_id):
         """W4: (title, event ids) of a calendar."""
-        body = self.get(f"calendar/{calendar_id}", format='full')
+        cid = _require_int(calendar_id, 'calendar id')
+        body = self.get(f"calendar/{cid}", format='full')
         if not isinstance(body, dict):
-            raise WeblingError(f"Webling GET /api/1/calendar/{calendar_id}: unexpected answer")
-        title = (body.get('properties') or {}).get('title') or f"Calendar {calendar_id}"
+            raise WeblingError(f"Webling GET /api/1/calendar/{cid}: unexpected answer")
+        title = (body.get('properties') or {}).get('title') or f"Calendar {cid}"
         events = (body.get('children') or {}).get('calendarevent') or []
         return title, list(events)
 
     def event(self, event_id):
         """W6: an event's properties."""
-        body = self.get(f"calendarevent/{event_id}", format='full')
+        eid = _require_int(event_id, 'event id')
+        body = self.get(f"calendarevent/{eid}", format='full')
         properties = body.get('properties') if isinstance(body, dict) else None
         if not isinstance(properties, dict):
-            raise WeblingError(f"Webling GET /api/1/calendarevent/{event_id}: no properties")
+            raise WeblingError(f"Webling GET /api/1/calendarevent/{eid}: no properties")
         return properties
 
     def calendar_events(self, calendar_id, event_ids):
@@ -117,7 +132,8 @@ class WeblingApi:
 
     def _list_events(self, calendar_id, wanted):
         try:
-            body = self.get('calendarevent', format='full', filter=f'$parents.$id={calendar_id}')
+            cid = _require_int(calendar_id, 'calendar id')
+            body = self.get('calendarevent', format='full', filter=f'$parents.$id={cid}')
         except WeblingError:
             return None
         if not isinstance(body, list):
@@ -141,7 +157,7 @@ class WeblingApi:
         try:
             response = self.session.post(f"{self.base}/api/client/session",
                                          data={'email': self.email, 'password': self.password},
-                                         timeout=TIMEOUT)
+                                         timeout=TIMEOUT, allow_redirects=False)
         except requests.RequestException as err:
             print(f"Error: Webling login failed: {type(err).__name__}")
             return False
@@ -155,17 +171,22 @@ class WeblingApi:
         none, None (error printed) when they could not be read. None is
         never an empty list: an empty list removes registrations."""
         try:
+            eid = _require_int(event_id, 'event id')
+        except WeblingError as err:
+            print(f"Error: {err}")
+            return None
+        try:
             response = self.session.post(
                 f"{self.base}/api/client/query/participant",
-                data={'filter': f'$parents.$id={event_id}', 'order': '$links.member.$label asc, state desc'},
-                timeout=TIMEOUT)
+                data={'filter': f'$parents.$id={eid}', 'order': '$links.member.$label asc, state desc'},
+                timeout=TIMEOUT, allow_redirects=False)
         except requests.RequestException as err:
-            print(f"Error: participants of event {event_id}: {type(err).__name__}")
+            print(f"Error: participants of event {eid}: {type(err).__name__}")
             return None
-        ids = self._objects(response, f"participants of event {event_id}")
+        ids = self._objects(response, f"participants of event {eid}")
         if ids is None or not ids:
             return ids
-        return self._bulk(ids, event_id)
+        return self._bulk(ids, eid)
 
     def _objects(self, response, what):
         if response.status_code != 200:
@@ -185,8 +206,13 @@ class WeblingApi:
 
     def _bulk(self, ids, event_id):
         try:
-            response = self.session.get(f"{self.base}/api/client/object/{','.join(map(str, ids))}",
-                                        timeout=TIMEOUT)
+            clean_ids = [str(_require_int(i, 'participant id')) for i in ids]
+        except WeblingError:
+            print(f"Error: participants of event {event_id}: unexpected answer")
+            return None
+        try:
+            response = self.session.get(f"{self.base}/api/client/object/{','.join(clean_ids)}",
+                                        timeout=TIMEOUT, allow_redirects=False)
         except requests.RequestException as err:
             print(f"Error: participants of event {event_id}: {type(err).__name__}")
             return None

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { page } from '$app/state';
+  import { navigating, page } from '$app/state';
   import { goto } from '$app/navigation';
   import Fa from 'svelte-fa';
   import {
@@ -12,7 +12,6 @@
   } from '@fortawesome/free-solid-svg-icons';
   import { onMount, type Snippet } from 'svelte';
   import { _ } from 'svelte-i18n';
-  import { Tabs } from '@skeletonlabs/skeleton-svelte';
   import { supabaseClient } from '#lib/supabase.ts';
   import AppToaster from '#lib/components/AppToaster.svelte';
   import LanguageSwitcher from '#lib/components/LanguageSwitcher.svelte';
@@ -70,29 +69,42 @@
   });
 </script>
 
+<svelte:window
+  onkeydown={(e) => {
+    if (e.key === 'Escape' && menuOpen) menuOpen = false;
+  }}
+/>
+
 <div class="h-full flex flex-col overflow-hidden">
-  <header class="bg-surface-100-900 flex items-center px-2">
-    <div class="flex-1 min-w-0 overflow-hidden">
-      <Tabs
-        value={activeTab}
-        onValueChange={(e) => {
-          if (e.value) goto(e.value, { refreshAll: true });
-        }}
+  <header class="bg-surface-100-900 relative flex items-center px-2">
+    {#if navigating.to}
+      <div
+        class="pointer-events-none absolute inset-x-0 top-0 h-0.5 overflow-hidden z-50"
+        aria-hidden="true"
       >
-        <Tabs.List>
+        <div class="nav-progress-bar h-full bg-primary-500"></div>
+      </div>
+    {/if}
+    <div class="flex-1 min-w-0 nav-scroll">
+      <nav aria-label={$_('page.club.myProfile')}>
+        <div role="tablist" data-scope="tabs" data-part="list">
           {#each tabs as tab (tab.href)}
-            <Tabs.Trigger
-              value={tab.href}
-              onclick={() => {
-                if (activeTab === tab.href) goto(tab.href, { refreshAll: true });
-              }}
+            {@const selected = activeTab === tab.href}
+            <a
+              href={tab.href}
+              role="tab"
+              aria-selected={selected}
+              data-scope="tabs"
+              data-part="trigger"
+              data-selected={selected ? '' : undefined}
+              class="shrink-0 whitespace-nowrap"
             >
               <Fa icon={tab.icon} class="nav-icon" />
               <span>{$_(tab.label)}</span>
-            </Tabs.Trigger>
+            </a>
           {/each}
-        </Tabs.List>
-      </Tabs>
+        </div>
+      </nav>
     </div>
 
     <div class="shrink-0 flex items-center pr-2 relative">
@@ -112,21 +124,15 @@
           />
         {:else}
           <span
-            class="size-8 rounded-full bg-surface-100-900 flex items-center justify-center text-xs font-bold hover:ring-2 ring-primary-600-400"
+            class="size-8 rounded-full bg-surface-200-800 flex items-center justify-center text-xs font-bold hover:ring-2 ring-primary-600-400"
           >
             {initials}
           </span>
         {/if}
       </button>
       {#if menuOpen}
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <div
-          class="fixed inset-0 z-40"
-          onclick={() => (menuOpen = false)}
-          onkeydown={(e) => {
-            if (e.key === 'Escape') menuOpen = false;
-          }}
-        ></div>
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+        <div class="fixed inset-0 z-40" onclick={() => (menuOpen = false)}></div>
         <div
           class="absolute right-0 top-full mt-2 card p-4 w-64 shadow-xl z-50 bg-surface-50-950 border border-surface-300-700 space-y-2"
         >

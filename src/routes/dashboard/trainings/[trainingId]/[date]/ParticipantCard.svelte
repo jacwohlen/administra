@@ -79,20 +79,21 @@
 
   let menuOpen = $state(false);
   let menuStyle = $state('');
-  let btnEl: HTMLButtonElement;
+  let btnEl: HTMLButtonElement | undefined = $state();
+  let menuEl: HTMLElement | undefined = $state();
   let showRemoveConfirm = $state(false);
 
   function toggleMenu() {
-    if (menuOpen) {
+    if (menuOpen || !btnEl) {
       menuOpen = false;
       return;
     }
     const rect = btnEl.getBoundingClientRect();
+    const menuWidth = 224;
     const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceRight = window.innerWidth - rect.right;
-    const top = spaceBelow < 220 ? rect.top : rect.bottom + 4;
-    const transformY = spaceBelow < 220 ? 'translateY(-100%)' : '';
-    const left = spaceRight < 200 ? rect.right - 192 : rect.left;
+    const top = spaceBelow < 240 ? rect.top : rect.bottom + 4;
+    const transformY = spaceBelow < 240 ? 'translateY(-100%)' : '';
+    const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
     menuStyle = `position:fixed;top:${top}px;left:${left}px;z-index:9999;${
       transformY ? `transform:${transformY};` : ''
     }`;
@@ -103,14 +104,43 @@
     menuOpen = false;
   }
 
-  function handleWindowClick(e: MouseEvent) {
-    if (menuOpen && btnEl && !btnEl.contains(e.target as Node)) {
+  // Attach global dismiss listeners only while this row's menu is open
+  // instead of registering a window listener per participant row.
+  $effect(() => {
+    if (!menuOpen) return;
+    function onWindowClick(e: MouseEvent) {
+      const target = e.target as Node;
+      if (btnEl?.contains(target) || menuEl?.contains(target)) return;
       menuOpen = false;
     }
-  }
+    function onKeydown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        menuOpen = false;
+        btnEl?.focus();
+      }
+    }
+    function onScroll() {
+      menuOpen = false;
+    }
+    window.addEventListener('click', onWindowClick);
+    window.addEventListener('keydown', onKeydown);
+    window.addEventListener('scroll', onScroll, true);
+    return () => {
+      window.removeEventListener('click', onWindowClick);
+      window.removeEventListener('keydown', onKeydown);
+      window.removeEventListener('scroll', onScroll, true);
+    };
+  });
 
   function change() {
     onchange?.({ member, checked: !member.isPresent, trainerRole: 'attendee' });
+  }
+
+  function onRowClick(e: MouseEvent) {
+    if (readonly) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, a, input, nav')) return;
+    change();
   }
 
   function triggerConfirm(): void {
@@ -131,15 +161,15 @@
   }
 </script>
 
-<svelte:window onclick={handleWindowClick} />
-
-<li class="list-item">
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+<li class="list-item {readonly ? '' : 'cursor-pointer'}" onclick={onRowClick}>
   {#if member}
     <input
       class="checkbox"
       type="checkbox"
       value={member.id}
       checked={member.isPresent}
+      aria-label="{member.lastname} {member.firstname}"
       onchange={change}
       disabled={readonly}
     />
@@ -167,6 +197,10 @@
         <img
           src={member.img}
           alt="{member.lastname} {member.firstname}"
+          loading="lazy"
+          decoding="async"
+          width="40"
+          height="40"
           class="size-10 rounded-full object-cover"
         />
       {:else}
@@ -245,6 +279,7 @@
     </span>
     <div class="justify-self-end flex-shrink-0">
       <button
+        type="button"
         class="btn"
         bind:this={btnEl}
         onclick={(e) => {
@@ -253,11 +288,13 @@
         }}
         title={$_('page.members.moreActions')}
         aria-label={$_('page.members.moreActions')}
+        aria-expanded={menuOpen}
       >
         <Fa icon={faEllipsisVertical} />
       </button>
       {#if menuOpen}
         <nav
+          bind:this={menuEl}
           class="card p-2 w-56 shadow-xl bg-surface-50-950 border border-surface-300-700"
           style={menuStyle}
         >
@@ -274,7 +311,11 @@
             {#if !readonly}
               <li class="border-t border-surface-300-700 pt-1 mt-1">
                 <button
-                  class="btn w-full text-left justify-start"
+                  type="button"
+                  class="btn w-full text-left justify-start {member.isPresent &&
+                  member.trainerRole === 'attendee'
+                    ? 'preset-tonal-primary'
+                    : ''}"
                   onclick={() => setTrainerRole('attendee')}
                 >
                   {$_('components.ParticipantCard.SetAsAttendee')}
@@ -282,7 +323,11 @@
               </li>
               <li>
                 <button
-                  class="btn w-full text-left justify-start gap-2"
+                  type="button"
+                  class="btn w-full text-left justify-start gap-2 {member.isPresent &&
+                  member.trainerRole === 'main_trainer'
+                    ? 'preset-tonal-primary'
+                    : ''}"
                   onclick={() => setTrainerRole('main_trainer')}
                 >
                   <img class="w-4 flex-shrink-0" src="/judo-icon.svg" alt="" />
@@ -291,7 +336,11 @@
               </li>
               <li>
                 <button
-                  class="btn w-full text-left justify-start gap-2"
+                  type="button"
+                  class="btn w-full text-left justify-start gap-2 {member.isPresent &&
+                  member.trainerRole === 'assistant'
+                    ? 'preset-tonal-primary'
+                    : ''}"
                   onclick={() => setTrainerRole('assistant')}
                 >
                   <span class="w-4 flex-shrink-0 text-center font-bold text-surface-600-400">A</span
@@ -301,6 +350,7 @@
               </li>
               <li class="border-t border-surface-300-700 pt-1 mt-1">
                 <button
+                  type="button"
                   class="btn w-full text-left justify-start text-error-600-400"
                   onclick={triggerConfirm}
                 >

@@ -1,7 +1,5 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
-  import { Tabs } from '@skeletonlabs/skeleton-svelte';
-  import { page } from '$app/state';
+  import { navigating, page } from '$app/state';
   import Fa from 'svelte-fa';
   import {
     faAward,
@@ -52,20 +50,48 @@
     cancel();
   };
 
-  function getActiveTab(): string {
-    if (page.route.id == '/dashboard') return 'today';
-    if (page.route.id?.startsWith('/dashboard/training')) return 'trainings';
-    if (page.route.id?.startsWith('/dashboard/events')) return 'events';
-    if (page.route.id?.startsWith('/dashboard/exams')) return 'exams';
-    if (page.route.id?.startsWith('/dashboard/members')) return 'members';
-    if (page.route.id?.startsWith('/dashboard/probetraining')) return 'probetraining';
-    if (page.route.id?.startsWith('/dashboard/stats')) return 'stats';
-    if (page.route.id?.startsWith('/dashboard/users')) return 'users';
-    if (page.route.id?.startsWith('/dashboard/settings')) return 'settings';
-    if (page.route.id?.startsWith('/dashboard/integrations')) return 'integrations';
-    if (page.route.id?.startsWith('/dashboard/reports')) return 'reports';
+  const navTabs = [
+    { id: 'today', href: '/dashboard', label: 'page.dashboard.today', icon: faCalendarCheck },
+    {
+      id: 'trainings',
+      href: '/dashboard/trainings',
+      label: 'page.dashboard.trainings',
+      icon: faList
+    },
+    {
+      id: 'events',
+      href: '/dashboard/events',
+      label: 'page.dashboard.events',
+      icon: faCalendarDays
+    },
+    { id: 'exams', href: '/dashboard/exams', label: 'page.dashboard.exams', icon: faAward },
+    { id: 'members', href: '/dashboard/members', label: 'page.dashboard.members', icon: faUser },
+    {
+      id: 'probetraining',
+      href: '/dashboard/probetraining',
+      label: 'page.dashboard.probetraining',
+      icon: faUserPlus
+    },
+    { id: 'stats', href: '/dashboard/stats', label: 'page.dashboard.stats', icon: faChartSimple }
+  ] as const;
+
+  let activeTab = $derived.by(() => {
+    const id = page.route.id;
+    if (id === '/dashboard') return 'today';
+    if (id?.startsWith('/dashboard/training')) return 'trainings';
+    if (id?.startsWith('/dashboard/events')) return 'events';
+    if (id?.startsWith('/dashboard/exams')) return 'exams';
+    if (id?.startsWith('/dashboard/members')) return 'members';
+    if (id?.startsWith('/dashboard/probetraining')) return 'probetraining';
+    if (id?.startsWith('/dashboard/stats')) return 'stats';
+    if (id?.startsWith('/dashboard/users')) return 'users';
+    if (id?.startsWith('/dashboard/settings')) return 'settings';
+    if (id?.startsWith('/dashboard/integrations')) return 'integrations';
+    if (id?.startsWith('/dashboard/reports')) return 'reports';
+    if (id?.startsWith('/dashboard/js')) return 'js';
+    if (id?.startsWith('/dashboard/assistant')) return 'assistant';
     return 'today';
-  }
+  });
 
   function getInitials(): string {
     // Email-code accounts carry no full_name, fall back to the email.
@@ -103,95 +129,45 @@
   });
 </script>
 
+<svelte:window
+  onkeydown={(e) => {
+    if (e.key === 'Escape' && popoverOpen) popoverOpen = false;
+  }}
+/>
+
 <div class="h-full flex flex-col overflow-hidden print:h-auto print:overflow-visible">
   <!-- Header -->
-  <header class="bg-surface-100-900 flex items-center px-2 print:hidden">
-    <div class="flex-1 min-w-0 overflow-hidden">
-      <Tabs
-        value={getActiveTab()}
-        onValueChange={(e) => {
-          const routes: Record<string, string> = {
-            today: '/dashboard',
-            trainings: '/dashboard/trainings',
-            events: '/dashboard/events',
-            exams: '/dashboard/exams',
-            members: '/dashboard/members',
-            probetraining: '/dashboard/probetraining',
-            stats: '/dashboard/stats',
-            users: '/dashboard/users',
-            settings: '/dashboard/settings'
-          };
-          if (e.value && routes[e.value]) goto(routes[e.value], { refreshAll: true });
-        }}
+  <header class="bg-surface-100-900 relative flex items-center px-2 print:hidden">
+    {#if navigating.to}
+      <div
+        class="pointer-events-none absolute inset-x-0 top-0 h-0.5 overflow-hidden z-50"
+        aria-hidden="true"
       >
-        <Tabs.List>
-          <Tabs.Trigger
-            value="today"
-            onclick={() => {
-              if (getActiveTab() === 'today') goto('/dashboard', { refreshAll: true });
-            }}
-          >
-            <Fa icon={faCalendarCheck} class="nav-icon" />
-            <span class="hidden sm:inline">{$_('page.dashboard.today')}</span>
-          </Tabs.Trigger>
-          <Tabs.Trigger
-            value="trainings"
-            onclick={() => {
-              if (getActiveTab() === 'trainings')
-                goto('/dashboard/trainings', { refreshAll: true });
-            }}
-          >
-            <Fa icon={faList} class="nav-icon" />
-            <span class="hidden sm:inline">{$_('page.dashboard.trainings')}</span>
-          </Tabs.Trigger>
-          <Tabs.Trigger
-            value="events"
-            onclick={() => {
-              if (getActiveTab() === 'events') goto('/dashboard/events', { refreshAll: true });
-            }}
-          >
-            <Fa icon={faCalendarDays} class="nav-icon" />
-            <span class="hidden sm:inline">{$_('page.dashboard.events')}</span>
-          </Tabs.Trigger>
-          <Tabs.Trigger
-            value="exams"
-            onclick={() => {
-              if (getActiveTab() === 'exams') goto('/dashboard/exams', { refreshAll: true });
-            }}
-          >
-            <Fa icon={faAward} class="nav-icon" />
-            <span class="hidden sm:inline">{$_('page.dashboard.exams')}</span>
-          </Tabs.Trigger>
-          <Tabs.Trigger
-            value="members"
-            onclick={() => {
-              if (getActiveTab() === 'members') goto('/dashboard/members', { refreshAll: true });
-            }}
-          >
-            <Fa icon={faUser} class="nav-icon" />
-            <span class="hidden sm:inline">{$_('page.dashboard.members')}</span>
-          </Tabs.Trigger>
-          <Tabs.Trigger
-            value="probetraining"
-            onclick={() => {
-              if (getActiveTab() === 'probetraining')
-                goto('/dashboard/probetraining', { refreshAll: true });
-            }}
-          >
-            <Fa icon={faUserPlus} class="nav-icon" />
-            <span class="hidden sm:inline">{$_('page.dashboard.probetraining')}</span>
-          </Tabs.Trigger>
-          <Tabs.Trigger
-            value="stats"
-            onclick={() => {
-              if (getActiveTab() === 'stats') goto('/dashboard/stats', { refreshAll: true });
-            }}
-          >
-            <Fa icon={faChartSimple} class="nav-icon" />
-            <span class="hidden sm:inline">{$_('page.dashboard.stats')}</span>
-          </Tabs.Trigger>
-        </Tabs.List>
-      </Tabs>
+        <div class="nav-progress-bar h-full bg-primary-500"></div>
+      </div>
+    {/if}
+    <div class="flex-1 min-w-0 nav-scroll">
+      <nav aria-label={$_('page.dashboard.today')}>
+        <div role="tablist" data-scope="tabs" data-part="list">
+          {#each navTabs as tab (tab.id)}
+            {@const selected = activeTab === tab.id}
+            <a
+              href={tab.href}
+              role="tab"
+              aria-selected={selected}
+              aria-label={$_(tab.label)}
+              title={$_(tab.label)}
+              data-scope="tabs"
+              data-part="trigger"
+              data-selected={selected ? '' : undefined}
+              class="shrink-0 whitespace-nowrap"
+            >
+              <Fa icon={tab.icon} class="nav-icon" />
+              <span class="hidden sm:inline">{$_(tab.label)}</span>
+            </a>
+          {/each}
+        </div>
+      </nav>
     </div>
 
     <!-- Profile avatar -->
@@ -199,6 +175,8 @@
       <button
         type="button"
         class="nav-avatar relative cursor-pointer flex items-center justify-center"
+        aria-label={$_('page.club.accountMenu')}
+        aria-expanded={popoverOpen}
         onclick={() => (popoverOpen = !popoverOpen)}
       >
         {#if isAdmin && (data.pendingUsers > 0 || data.integrationAlert)}
@@ -216,32 +194,23 @@
           />
         {:else}
           <div
-            class="size-8 rounded-full bg-surface-100-900 flex items-center justify-center text-xs font-bold hover:ring-2 ring-primary-600-400"
+            class="size-8 rounded-full bg-surface-200-800 flex items-center justify-center text-xs font-bold hover:ring-2 ring-primary-600-400"
           >
             {getInitials()}
           </div>
         {/if}
       </button>
       {#if popoverOpen}
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <div
-          class="fixed inset-0 z-40"
-          onclick={() => (popoverOpen = false)}
-          onkeydown={(e) => {
-            if (e.key === 'Escape') popoverOpen = false;
-          }}
-        ></div>
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+        <div class="fixed inset-0 z-40" onclick={() => (popoverOpen = false)}></div>
         <div
           class="absolute right-0 top-full mt-2 card p-4 w-64 shadow-xl z-50 bg-surface-50-950 border border-surface-300-700"
         >
           {#if isAdmin}
-            <button
-              type="button"
+            <a
+              href="/dashboard/users"
               class="btn preset-tonal-surface w-full mb-2"
-              onclick={() => {
-                popoverOpen = false;
-                goto('/dashboard/users', { refreshAll: true });
-              }}
+              onclick={() => (popoverOpen = false)}
             >
               <Fa icon={faUsersGear} />
               <span>{$_('page.dashboard.users')}</span>
@@ -253,25 +222,19 @@
                   {data.pendingUsers}
                 </span>
               {/if}
-            </button>
-            <button
-              type="button"
+            </a>
+            <a
+              href="/dashboard/settings"
               class="btn preset-tonal-surface w-full mb-2"
-              onclick={() => {
-                popoverOpen = false;
-                goto('/dashboard/settings', { refreshAll: true });
-              }}
+              onclick={() => (popoverOpen = false)}
             >
               <Fa icon={faGear} />
               <span>{$_('page.dashboard.settings')}</span>
-            </button>
-            <button
-              type="button"
+            </a>
+            <a
+              href="/dashboard/integrations"
               class="btn preset-tonal-surface w-full mb-2"
-              onclick={() => {
-                popoverOpen = false;
-                goto('/dashboard/integrations', { refreshAll: true });
-              }}
+              onclick={() => (popoverOpen = false)}
             >
               <Fa icon={faPlug} />
               <span>{$_('page.dashboard.integrations')}</span>
@@ -283,7 +246,7 @@
                   title={$_('page.dashboard.integrationsAlert')}
                 ></span>
               {/if}
-            </button>
+            </a>
             <a
               href="/dashboard/reports"
               class="btn preset-tonal-surface w-full mb-2"

@@ -13,7 +13,7 @@ import { isReportedError, sentryOptions } from '#lib/sentry.ts';
 import { supabasePreconnectTags } from '#lib/server/preconnect.ts';
 import { addSecurityHeaders } from '#lib/server/securityHeaders.ts';
 import { parseUserLocale, USER_LOCALE_COOKIE } from '#lib/userLocale.ts';
-import { setAppLocale } from '#lib/i18n/appLocale.ts';
+import { fallbackLocaleFor, setAppLocale } from '#lib/i18n/appLocale.ts';
 
 // Error reports from the server, see docs/ERROR_MONITORING.md.
 Sentry.init(
@@ -69,19 +69,28 @@ const setup: Handle = async ({ event, resolve }) => {
     return { session, user: { id: userId, email } };
   };
 
-  // A language picked in the profile menu wins over the browser's.
-  const lang =
-    parseUserLocale(event.cookies.get(USER_LOCALE_COOKIE)) ??
-    event.request.headers.get('accept-language')?.split(',')[0];
+  // A language picked in the profile menu wins over the browser's. Strip
+  // q-values and reject malformed tags so raw Accept-Language headers never
+  // reach the HTML lang attribute or the i18n loader.
+  const rawHeaderLang = event.request.headers
+    .get('accept-language')
+    ?.split(',')[0]
+    ?.split(';')[0]
+    ?.trim();
+  const headerLang =
+    rawHeaderLang && /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(rawHeaderLang)
+      ? rawHeaderLang
+      : undefined;
+  const lang = parseUserLocale(event.cookies.get(USER_LOCALE_COOKIE)) ?? headerLang;
   if (lang) {
     setAppLocale(lang);
   }
 
   // The public trial registration form is German-first (see its +page.ts);
-  // everything else follows the request's language.
+  // everything else follows the resolved app locale ('de' or 'en').
   const documentLang = event.url.pathname.startsWith('/probetraining')
     ? clubConfig.defaultLocale
-    : (lang?.split('-')[0] ?? 'en');
+    : fallbackLocaleFor(lang);
 
   const response = await resolve(event, {
     transformPageChunk: ({ html }) =>

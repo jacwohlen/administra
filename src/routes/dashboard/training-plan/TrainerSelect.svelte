@@ -5,6 +5,8 @@
 
   let {
     members,
+    trainers: providedTrainers,
+    others: providedOthers,
     value = $bindable(),
     allowKeep = false,
     allowNone = false,
@@ -14,6 +16,9 @@
     ...rest
   }: Omit<HTMLSelectAttributes, 'value' | 'class'> & {
     members: PlanMember[];
+    /** Optional pre-partitioned lists to avoid filtering on every row of PlanGrid */
+    trainers?: PlanMember[];
+    others?: PlanMember[];
     /**
      * Member id, null for "open", 'keep' to leave it as it is (several rows),
      * 'none' for no training (rotation)
@@ -27,8 +32,8 @@
     class?: string;
   } = $props();
 
-  let trainers = $derived(members.filter((m) => m.trainer));
-  let others = $derived(members.filter((m) => !m.trainer));
+  let trainers = $derived(providedTrainers ?? members.filter((m) => m.trainer));
+  let others = $derived(providedOthers ?? members.filter((m) => !m.trainer));
 </script>
 
 <select {id} class={className} bind:value {...rest}>

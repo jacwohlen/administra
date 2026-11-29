@@ -15,6 +15,7 @@ import {
 import { loadPromptContext } from '#lib/server/assistant/context.ts';
 import { buildParams } from '#lib/server/assistant/prompts.ts';
 import { AssistantError, parseAssistantRequest } from '#lib/server/assistant/request.ts';
+import { readTextLimited } from '#lib/server/readBody.ts';
 
 /**
  * Daten-Assistent (docs/AI_ASSISTANT.md): turns an upload into a proposal.
@@ -38,7 +39,12 @@ function failure(code: AssistantErrorCode, status: number) {
 export const GET: RequestHandler = async ({ locals }) => {
   const { session } = await locals.safeGetSession();
   if (!session) return failure('unauthorized', 401);
-  if (!isAssistantConfigured()) return Response.json({ configured: false, remaining: null });
+  if (!isAssistantConfigured()) {
+    return Response.json(
+      { configured: false, remaining: null },
+      { headers: { 'Cache-Control': 'private, max-age=300' } }
+    );
+  }
   const { data, error } = await locals.supabase.rpc('ai_import_remaining');
   return Response.json({ configured: true, remaining: error ? null : (data as number) });
 };
@@ -84,13 +90,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   if (!session) return failure('unauthorized', 401);
   if (!isAssistantConfigured()) return failure('not_configured', 503);
 
-  const length = Number(request.headers.get('content-length') ?? 0);
-  if (length > ASSISTANT_LIMITS.maxRequestBytes) return failure('too_large', 413);
-
   let started: Started | null = null;
   try {
-    const body = await request.text();
-    if (body.length > ASSISTANT_LIMITS.maxRequestBytes) return failure('too_large', 413);
+    const body = await readTextLimited(request, ASSISTANT_LIMITS.maxRequestBytes);
+    if (body === null) return failure('too_large', 413);
     let parsed: unknown;
     try {
       parsed = JSON.parse(body);

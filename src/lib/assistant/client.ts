@@ -24,21 +24,26 @@ export class AssistantRequestError extends Error {
 let status: Promise<AssistantStatus> | null = null;
 const OFF: AssistantStatus = { configured: false, remaining: null };
 
-function fetchStatus(fetchFn: typeof fetch): Promise<AssistantStatus> {
+function fetchStatus(fetchFn: typeof fetch): Promise<{ ok: boolean; status: AssistantStatus }> {
   return fetchFn('/api/assistant', { headers: { accept: 'application/json' } })
-    .then(async (res) => (res.ok ? ((await res.json()) as AssistantStatus) : OFF))
-    .catch(() => OFF);
+    .then(async (res) =>
+      res.ok
+        ? { ok: true, status: (await res.json()) as AssistantStatus }
+        : { ok: false, status: OFF }
+    )
+    .catch(() => ({ ok: false, status: OFF }));
 }
 
 /**
  * Whether the assistant is set up on this deployment, for showing its
- * buttons: fetched once per app session, a failed check is not cached.
- * Its `remaining` may be stale; the dialog asks refreshAssistantStatus.
+ * buttons: fetched once per app session (including a valid `configured: false`
+ * answer). Only network or HTTP failures clear the cache so the next mount
+ * retries. Its `remaining` may be stale; the dialog asks refreshAssistantStatus.
  */
 export function loadAssistantStatus(fetchFn: typeof fetch = fetch): Promise<AssistantStatus> {
   status ??= fetchStatus(fetchFn).then((result) => {
-    if (!result.configured) status = null;
-    return result;
+    if (!result.ok) status = null;
+    return result.status;
   });
   return status;
 }
@@ -48,8 +53,8 @@ export async function refreshAssistantStatus(
   fetchFn: typeof fetch = fetch
 ): Promise<AssistantStatus> {
   const result = await fetchStatus(fetchFn);
-  status = result.configured ? Promise.resolve(result) : null;
-  return result;
+  status = result.ok ? Promise.resolve(result.status) : null;
+  return result.status;
 }
 
 /** Code for a failed response; Netlify answers a killed function with a bare 502/504. */
