@@ -33,6 +33,8 @@
 
   let showAdd = $state(false);
   let saving = $state(false);
+  let loadedEvents = $state<PastEvent[] | null>(null);
+  let availableEvents = $derived(events.length > 0 ? events : (loadedEvents ?? []));
   let confirmDeleteId: number | null = $state(null);
   let form = $state({
     eventId: '' as string,
@@ -57,11 +59,24 @@
       category: ''
     };
     showAdd = true;
+    // Load past events lazily when the caller didn't pre-supply them
+    if (events.length === 0 && loadedEvents === null) {
+      const today = dayjs().format('YYYY-MM-DD');
+      supabaseClient
+        .from('events')
+        .select('id, title, date, section')
+        .lte('date', today)
+        .order('date', { ascending: false })
+        .limit(100)
+        .then(({ data }) => {
+          loadedEvents = (data ?? []) as PastEvent[];
+        });
+    }
   }
 
   /** Picking an event fills in what the event already knows. */
   function onEventChange() {
-    const ev = events.find((e) => String(e.id) === form.eventId);
+    const ev = availableEvents.find((e) => String(e.id) === form.eventId);
     if (!ev) return;
     form.competition = ev.title;
     form.date = ev.date;
@@ -159,12 +174,12 @@
     <div use:modalDialog class="card modal-dialog" onclick={(e) => e.stopPropagation()}>
       <h3>{$_('medals.addMedal')}</h3>
       <form class="space-y-4" onsubmit={(e) => e.preventDefault()}>
-        {#if events.length > 0}
+        {#if availableEvents.length > 0}
           <label class="label">
             <span>{$_('medals.fromEvent')}</span>
             <select class="select" bind:value={form.eventId} onchange={onEventChange}>
               <option value="">{$_('medals.noEvent')}</option>
-              {#each events as ev (ev.id)}
+              {#each availableEvents as ev (ev.id)}
                 <option value={String(ev.id)}>{formatDate(ev.date)} · {ev.title}</option>
               {/each}
             </select>

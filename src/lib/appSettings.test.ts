@@ -48,6 +48,24 @@ describe('applyClubSettings', () => {
     );
   });
 
+  it.each(['javascript:alert(1)', 'data:text/html,hi', 'ftp://example.org', 'not a url'])(
+    'falls back for unsafe club.url %j',
+    (value) => {
+      expect(applyClubSettings(DEFAULT_CLUB_CONFIG, { 'club.url': value }).url).toBe(
+        DEFAULT_CLUB_CONFIG.url
+      );
+    }
+  );
+
+  it.each(['javascript:alert(1)', '//evil.example/x.png', '/bad path.png'])(
+    'falls back for unsafe club.logo %j',
+    (value) => {
+      expect(applyClubSettings(DEFAULT_CLUB_CONFIG, { 'club.logo': value }).logo).toBe(
+        DEFAULT_CLUB_CONFIG.logo
+      );
+    }
+  );
+
   it('keeps contactEmail from the base when the row is blank or malformed', () => {
     const base = { ...DEFAULT_CLUB_CONFIG, contactEmail: 'env@example.org' };
     expect(applyClubSettings(base, { 'club.contactEmail': '  ' }).contactEmail).toBe(

@@ -36,7 +36,7 @@
   let outgoing = $derived(
     requests.filter((r) => mine.has(r.from_member_id) && !mine.has(r.to_member_id))
   );
-  let busy = $state<number | null>(null);
+  let busy = $state<{ id: number; action: 'accept' | 'decline' | 'withdraw' } | null>(null);
 
   const name = (id: number) => memberName.get(id) ?? '?';
 
@@ -58,7 +58,7 @@
   }
 
   async function act(r: PlanRequest, action: 'accept' | 'decline' | 'withdraw') {
-    busy = r.id;
+    busy = { id: r.id, action };
     const res = await postRequestAction(
       action === 'withdraw'
         ? { action: 'withdraw', id: r.id }
@@ -140,20 +140,26 @@
           <button
             type="button"
             class="btn btn-sm preset-tonal-surface"
-            disabled={busy === r.id}
+            disabled={busy?.id === r.id}
             onclick={() => act(r, 'decline')}
           >
-            <Fa icon={faXmark} />
+            <Fa
+              icon={busy?.id === r.id && busy.action === 'decline' ? faSpinner : faXmark}
+              spin={busy?.id === r.id && busy.action === 'decline'}
+            />
             <span>{$_('page.trainingPlan.request.decline')}</span>
           </button>
           {#if ok}
             <button
               type="button"
               class="btn btn-sm preset-filled-primary-500"
-              disabled={busy === r.id}
+              disabled={busy?.id === r.id}
               onclick={() => act(r, 'accept')}
             >
-              <Fa icon={busy === r.id ? faSpinner : faCheck} spin={busy === r.id} />
+              <Fa
+                icon={busy?.id === r.id && busy.action === 'accept' ? faSpinner : faCheck}
+                spin={busy?.id === r.id && busy.action === 'accept'}
+              />
               <span>{$_('page.trainingPlan.request.accept')}</span>
             </button>
           {/if}
@@ -176,10 +182,13 @@
         <button
           type="button"
           class="btn btn-sm preset-tonal-surface ml-auto"
-          disabled={busy === r.id}
+          disabled={busy?.id === r.id}
           onclick={() => act(r, 'withdraw')}
         >
-          <Fa icon={busy === r.id ? faSpinner : faXmark} spin={busy === r.id} />
+          <Fa
+            icon={busy?.id === r.id && busy.action === 'withdraw' ? faSpinner : faXmark}
+            spin={busy?.id === r.id && busy.action === 'withdraw'}
+          />
           <span>{$_('page.trainingPlan.request.withdraw')}</span>
         </button>
       </div>

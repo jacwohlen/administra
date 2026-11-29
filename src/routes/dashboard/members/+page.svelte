@@ -14,29 +14,31 @@
   let searchTerm = $state('');
   // Non-members and people who left only on request
   let showAll = $state(false);
-  let isSubmitting = false;
+  let isSubmitting = $state(false);
   let showMemberFormDialog = $state(false);
 
-  let search = $derived((firstname: string, lastname: string): boolean => {
-    let q = searchTerm.toLowerCase().trim();
-    let firstlast = firstname.toLowerCase() + ' ' + lastname.toLowerCase();
-    let lastfirst = lastname.toLowerCase() + ' ' + firstname.toLowerCase();
-    return firstlast.startsWith(q) || lastfirst.startsWith(q);
+  let filtered = $derived.by(() => {
+    const q = searchTerm.toLowerCase().trim();
+    const visible: typeof data.members = [];
+    let hidden = 0;
+    for (const m of data.members) {
+      if (q) {
+        const firstlast = `${m.firstname} ${m.lastname}`.toLowerCase();
+        const lastfirst = `${m.lastname} ${m.firstname}`.toLowerCase();
+        if (!firstlast.includes(q) && !lastfirst.includes(q)) continue;
+      }
+      if (showAll || isCurrentMember(m.membership_status)) {
+        visible.push(m);
+      } else {
+        hidden++;
+      }
+    }
+    return { shown: visible, hiddenMatches: hidden };
   });
 
-  let shown = $derived(
-    data.members.filter(
-      (m) => (showAll || isCurrentMember(m.membership_status)) && search(m.firstname, m.lastname)
-    )
-  );
+  let shown = $derived(filtered.shown);
   // Matches among the hidden non-members, so nobody creates a duplicate by mistake
-  let hiddenMatches = $derived(
-    showAll
-      ? 0
-      : data.members.filter(
-          (m) => !isCurrentMember(m.membership_status) && search(m.firstname, m.lastname)
-        ).length
-  );
+  let hiddenMatches = $derived(filtered.hiddenMatches);
 
   function showMemberForm() {
     showMemberFormDialog = true;
@@ -80,7 +82,8 @@
         throw error;
       }
 
-      // Invalidate the members list to trigger a reload
+      // Close modal and refresh only after the insert succeeds
+      showMemberFormDialog = false;
       invalidate('members:list');
 
       // Show success toast

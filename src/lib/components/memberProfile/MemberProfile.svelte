@@ -30,6 +30,7 @@
     detailsHint = false,
     notes = null,
     showAttendance = false,
+    linkToTraining = true,
     achievements,
     editing = null,
     photoAction,
@@ -52,6 +53,8 @@
     notes?: string | null;
     /** Activity grid and attendance log */
     showAttendance?: boolean;
+    /** Link attendance log entries to the staff check-in page (false in /club) */
+    linkToTraining?: boolean;
     achievements: MemberAchievements;
     /** Grades and medals become editable (staff with write access) */
     editing?: { events: PastEvent[]; onchanged: () => void } | null;
@@ -254,6 +257,6 @@
 
   <!-- Attendance -->
   {#if showAttendance}
-    <MemberLogs memberId={String(id)} />
+    <MemberLogs memberId={String(id)} {linkToTraining} />
   {/if}
 </div>

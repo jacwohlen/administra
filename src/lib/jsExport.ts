@@ -316,7 +316,11 @@ export function personRows(members: CourseMember[]): string[][] {
 }
 
 function csvField(value: string): string {
-  return /[;"\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+  let cell = value;
+  // Neutralize spreadsheet formula injection (matches src/lib/csv.ts) while
+  // keeping plain numbers untouched.
+  if (/^[=+\-@\t\r]/.test(cell) && !/^-?\d+(\.\d+)?$/.test(cell)) cell = `'${cell}`;
+  return /[;"\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell;
 }
 
 /** Semicolon separated, CRLF, with BOM: what the NDS expects from Excel. */

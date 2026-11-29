@@ -12,7 +12,7 @@
  * a bad row can never break the app.
  */
 
-import type { ClubConfig, PublicLocale } from './clubConfigParser';
+import { safeHttpUrl, safeLogoUrl, type ClubConfig, type PublicLocale } from './clubConfigParser';
 import {
   DEFAULT_TRIAL_MAIL_TEMPLATES,
   TRIAL_MAIL_KINDS,
@@ -187,8 +187,8 @@ function publicLocale(value: unknown, fallback: PublicLocale): PublicLocale {
 export function applyClubSettings(base: ClubConfig, values: SettingValues): ClubConfig {
   return {
     name: text(values['club.name'], base.name),
-    url: text(values['club.url'], base.url),
-    logo: text(values['club.logo'], base.logo),
+    url: safeHttpUrl(values['club.url'], base.url),
+    logo: safeLogoUrl(values['club.logo'], base.logo),
     contactEmail: optionalText(values['club.contactEmail'], base.contactEmail),
     sections: list(values['club.sections'], base.sections),
     trialSessionThreshold: positiveInt(

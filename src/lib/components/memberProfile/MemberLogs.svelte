@@ -10,7 +10,8 @@
   import AttendanceLog from './AttendanceLog.svelte';
   import AttendanceSummary from './AttendanceSummary.svelte';
 
-  let { memberId }: { memberId: string } = $props();
+  let { memberId, linkToTraining = true }: { memberId: string; linkToTraining?: boolean } =
+    $props();
 
   let year = $state(new Date().getFullYear());
   let l: Promise<Log[]> = $state(getLogs());
@@ -134,5 +135,5 @@
   <AttendanceSummary logs={l} />
 </section>
 <section class="card border border-surface-200-800 p-4">
-  <AttendanceLog logs={l} />
+  <AttendanceLog logs={l} {linkToTraining} />
 </section>

@@ -5,7 +5,7 @@ import type { ExamCandidate } from '#lib/models.ts';
 export const CANDIDATE_COLUMNS =
   'id, exam_id, member_id, section, grade, belt_length_cm, trainer, note, staff_note, status, ' +
   'group_name, call_time, min_points, started_at, result, total_points, max_points, completed_at, ' +
-  'registered_at, member:members(id, firstname, lastname, birthday, img), ' +
+  'registered_at, member:members(id, firstname, lastname, birthday), ' +
   'examiners:exam_examiners(candidate_id, user_id, name)';
 
 /** Put the signed-in examiner on these candidates (no-op where already on). */

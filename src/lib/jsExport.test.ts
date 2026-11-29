@@ -125,6 +125,11 @@ describe('toCsv', () => {
     const csv = toCsv(ATTENDANCE_HEADER.slice(0, 2), [['1', 'Halle "Nord"; oben']]);
     expect(csv).toBe('﻿PERSONENNUMMER;FUNKTION\r\n1;"Halle ""Nord""; oben"\r\n');
   });
+
+  it('neutralizes spreadsheet formulas without touching numbers', () => {
+    const csv = toCsv(['A', 'B', 'C'], [['=SUM(A1)', '+cmd', '-12']]);
+    expect(csv).toBe("﻿A;B;C\r\n'=SUM(A1);'+cmd;-12\r\n");
+  });
 });
 
 describe('fileSlug', () => {

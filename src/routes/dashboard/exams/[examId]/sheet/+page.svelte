@@ -303,8 +303,27 @@
     return candidates.find((x) => x.id === c.id) ?? c;
   }
 
+  const EMPTY_SCORE_MAP = new Map<string, ExamScore>();
+
+  let scoresByCandidate = $derived.by(() => {
+    const grouped = new Map<number, ExamScore[]>();
+    for (const s of scores) {
+      let list = grouped.get(s.candidate_id);
+      if (!list) {
+        list = [];
+        grouped.set(s.candidate_id, list);
+      }
+      list.push(s);
+    }
+    const result = new Map<number, Map<string, ExamScore>>();
+    for (const [id, list] of grouped) {
+      result.set(id, scoresByItem(list));
+    }
+    return result;
+  });
+
   function scoresOf(c: ExamCandidate): Map<string, ExamScore> {
-    return scoresByItem(scores.filter((s) => s.candidate_id === c.id));
+    return scoresByCandidate.get(c.id) ?? EMPTY_SCORE_MAP;
   }
 
   function feedbackOf(c: ExamCandidate): string | null {
@@ -449,11 +468,28 @@
     if (left.size < list.length) await changedMeanwhile();
   }
 
+  // Latest write sequence per (candidate, item, side) so an older failed write
+  // cannot roll back a newer tap, and the first tap on an unstarted sheet is
+  // optimistic immediately (preventing accidental double-tap clears on slow Wi-Fi).
+  const scoreSeq = new Map<string, number>();
+  let scoreCounter = 0;
+
   async function setScore(c: ExamCandidate, item: ExamItem, side: ScoreSide, value: number | null) {
-    if (!(await ensureStarted(c))) return;
     const column = scoreColumn(side);
+    const cellKey = `${c.id}:${item.key}:${column}`;
+    const seq = ++scoreCounter;
+    scoreSeq.set(cellKey, seq);
+
     const previous = sidePoints(scoresOf(c).get(item.key), side);
     scores = applyScore(scores, c.id, item.key, column, value);
+
+    if (!(await ensureStarted(c))) {
+      if (scoreSeq.get(cellKey) === seq) {
+        scores = applyScore(scores, c.id, item.key, column, previous);
+      }
+      return;
+    }
+
     const { error } = await supabaseClient
       .from('exam_scores')
       .upsert(
@@ -462,7 +498,9 @@
       );
     if (error) {
       console.error('Error saving score:', error);
-      scores = applyScore(scores, c.id, item.key, column, previous);
+      if (scoreSeq.get(cellKey) === seq) {
+        scores = applyScore(scores, c.id, item.key, column, previous);
+      }
       toaster.error({ title: $_('page.exams.sheet.saveError') });
     }
   }

@@ -80,7 +80,7 @@ class World:
         return self
 
     def handle(self, method, url, params=None, data=None, json=None, headers=None, session=False,
-               timeout=None):
+               timeout=None, allow_redirects=None):
         self.calls.append(record(method, url, params, data, json, headers, session))
         path = urlsplit(url).path
         if any(p in url for p in self.network_errors):
