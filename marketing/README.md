@@ -1,7 +1,8 @@
 # alleda.ch — marketing site
 
-The public website for Alleda (Swiss German "alle da", everyone's here;
-formerly Administra and Adsumus; the repository is still called
+The public website for Azumus (formerly Administra, Adsumus and Alleda;
+the site stays on alleda.ch until an Azumus domain exists, see
+[`docs/BRAND.md`](../docs/BRAND.md); the repository is still called
 administra): what it does, the demo link, and a contact form for interested
 clubs. Plain static HTML and CSS in [`public/`](public/), no build step, no cookies, no tracking, no third-party
 fonts or scripts; two small scripts of our own (the light/dark switch and

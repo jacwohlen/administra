@@ -293,7 +293,7 @@ export function buildCalendarFeed(data: CalendarFeedData, options: CalendarFeedO
   return icsFile([
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    `PRODID:-//Alleda//Trainingsplan//${locale.toUpperCase()}`,
+    `PRODID:-//Azumus//Trainingsplan//${locale.toUpperCase()}`,
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `NAME:${name}`,

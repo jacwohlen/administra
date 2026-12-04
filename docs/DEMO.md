@@ -1,6 +1,6 @@
 # Public demo (demo.alleda.ch)
 
-A public, always-current Alleda for people considering it for their club: the made-up **Budo-Club Musterwil**,
+A public, always-current Azumus for people considering it for their club: the made-up **Budo-Club Musterwil**,
 entered with one click as Vorstand, Trainer/in or Mitglied, and reset to the
 same fresh state every week. The marketing site ([`marketing/`](../marketing/README.md),
 alleda.ch) links to it.

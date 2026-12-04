@@ -29,7 +29,7 @@ describe('openApiDocument', () => {
   it('is OpenAPI 3.1 and calls the instance it is served by', () => {
     expect(doc.openapi).toBe('3.1.0');
     expect(doc.servers).toEqual([
-      { url: 'https://admin.example.ch/api/v1', description: 'This Alleda instance' }
+      { url: 'https://admin.example.ch/api/v1', description: 'This Azumus instance' }
     ]);
   });
 

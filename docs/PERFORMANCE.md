@@ -1,6 +1,6 @@
 # Performance
 
-How fast Alleda loads, how to measure it, and the rules that keep it fast.
+How fast Azumus loads, how to measure it, and the rules that keep it fast.
 Netlify's functions and the Supabase database both run in Frankfurt.
 
 ## Measuring

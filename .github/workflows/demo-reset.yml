@@ -126,7 +126,7 @@ jobs:
             exit 0
           fi
           if [ "$INITIALIZE" != "true" ]; then
-            echo "::error::The database is not marked as the Alleda demo (comment: '$marker'). Run the workflow by hand with 'initialize' for a new demo project."
+            echo "::error::The database is not marked as the Azumus demo (comment: '$marker'). Run the workflow by hand with 'initialize' for a new demo project."
             exit 1
           fi
           # Two queries: a new project has no public.members yet, and naming

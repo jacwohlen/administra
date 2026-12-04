@@ -1,6 +1,6 @@
 # API for other systems
 
-Alleda answers other systems under `/api/v1/` of each instance (JAC Wohlen:
+Azumus answers other systems under `/api/v1/` of each instance (JAC Wohlen:
 `https://admin.jacwohlen.ch/api/v1/…`, a club instance on its own domain).
 The first endpoint is the training plan, for the club's website: who leads
 which training on which date, the topic, and what is dropped. The second
@@ -178,7 +178,7 @@ Answer (`application/json`):
 ```
 
 - `trainings`: the trainings in the plan (_Trainings & Ferien_). `weekday`
-  in English as in Alleda; `start` / `end` local time `HH:MM`, `null` when
+  in English as in Azumus; `start` / `end` local time `HH:MM`, `null` when
   the training has none.
 - `sessions`: one per training and date in the period, by date and start
   time, computed by `buildPlan()` exactly as the plan page and the calendar
@@ -300,7 +300,7 @@ Authorization: Bearer alleda_…
   - `attended`: recorded as present (also without registration, e.g.
     added on the day)
   - `coach`: present as coach / leader
-  - `memberId`: the member's id in Alleda (the Webling id for members from
+  - `memberId`: the member's id in Azumus (the Webling id for members from
     Webling), to tell two people with the same name apart
 - Not in the answer, whatever the key: e-mail, phone, address, birthday,
   notes, grades, anything else about members.
@@ -404,10 +404,10 @@ Server (PHP, e.g. in a WordPress plugin), the key in the configuration:
 ```php
 $response = wp_remote_get(
   'https://admin.jacwohlen.ch/api/v1/training-plan',
-  ['headers' => ['Authorization' => 'Bearer ' . ALLEDA_API_KEY], 'timeout' => 10]
+  ['headers' => ['Authorization' => 'Bearer ' . AZUMUS_API_KEY], 'timeout' => 10]
 );
 $plan = json_decode(wp_remote_retrieve_body($response), true);
-set_transient('alleda_training_plan', $plan, 15 * MINUTE_IN_SECONDS);
+set_transient('azumus_training_plan', $plan, 15 * MINUTE_IN_SECONDS);
 ```
 
 Report program (Python), the key from the environment, never in the code:
@@ -418,7 +418,7 @@ import os, requests
 r = requests.get(
     f"https://admin.jacwohlen.ch/api/v1/events/{event_id}/participants",
     params={"attended": "true"},
-    headers={"Authorization": f"Bearer {os.environ['ALLEDA_API_KEY']}"},
+    headers={"Authorization": f"Bearer {os.environ['AZUMUS_API_KEY']}"},
     timeout=10,
 )
 r.raise_for_status()
