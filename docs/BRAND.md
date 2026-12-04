@@ -8,18 +8,17 @@ code e-mail, the mail sender name of club instances, the calendar feeds'
 `PRODID`, the API docs, the assistant prompt, the brand guide and the
 marketing site.
 
-| Address              | What                                                                         |
-| -------------------- | ---------------------------------------------------------------------------- |
-| `azumus.ch`          | Marketing site (Netlify `azumus-marketing`); `www.azumus.ch` redirects here  |
-| `alleda.ch`, `www.…` | Old name: redirect to `azumus.ch` while they are aliases of the same site    |
-| `demo.azumus.ch`     | Public demo (Netlify `azumus-demo`), accounts `…@demo.azumus.ch`             |
-| `kontakt@alleda.ch`  | Contact address of the site, `demo@alleda.ch` the demo club's (still alleda) |
+| Address              | What                                                                        |
+| -------------------- | --------------------------------------------------------------------------- |
+| `azumus.ch`          | Marketing site (Netlify `azumus-marketing`); `www.azumus.ch` redirects here |
+| `alleda.ch`, `www.…` | Old name: redirect to `azumus.ch` while they are aliases of the same site   |
+| `demo.azumus.ch`     | Public demo (Netlify `azumus-demo`), accounts `…@demo.azumus.ch`            |
+| `kontakt@azumus.ch`  | Contact address of the site, `demo@azumus.ch` the demo club's               |
 
 ## What keeps an old name, and why
 
 | Kept                                                                                                            | Why                                                                                                          |
 | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Mail addresses `kontakt@alleda.ch`, `demo@alleda.ch`                                                            | They receive mail today; switch them once the azumus.ch mailboxes or forwardings work                        |
 | API key prefix `alleda_` and `WWW-Authenticate: Bearer realm="alleda"`                                          | Issued keys carry the prefix and `api_key_use()` checks it; a new prefix needs a migration that accepts both |
 | Calendar event UIDs (host fallback `alleda`)                                                                    | Changing them makes subscribed calendars show every training twice                                           |
 | Marketing theme key `alleda-theme` (localStorage)                                                               | A new key forgets every visitor's light/dark choice                                                          |

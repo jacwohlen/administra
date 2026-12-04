@@ -220,7 +220,7 @@ has the schema of the code the demo site runs), and by hand.
 
 5. **DNS**: `demo.azumus.ch` → CNAME to `azumus-demo.netlify.app`, as the
    site's primary domain.
-6. **Mailbox**: the demo shows `demo@alleda.ch` as the club's contact
+6. **Mailbox**: the demo shows `demo@azumus.ch` as the club's contact
    (public Probetraining page, trial mails); make it an alias of your
    inbox, or change `club.contactEmail` in the seed.
 
