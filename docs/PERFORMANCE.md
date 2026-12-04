@@ -1,6 +1,6 @@
 # Performance
 
-How fast Alleda loads, how to measure it, and the rules that keep it fast.
+How fast Azumus loads, how to measure it, and the rules that keep it fast.
 Netlify's functions and the Supabase database both run in Frankfurt.
 
 ## Measuring
@@ -25,7 +25,7 @@ JavaScript downloaded, and the Supabase requests (count, and the time from
 the first to the last answer).
 
 ```sh
-npm run perf:measure                                  # demo.alleda.ch, as trainer
+npm run perf:measure                                  # demo.azumus.ch, as trainer
 npm run perf:measure -- --role admin --runs 7 --mobile
 npm run perf:measure -- --base-url http://localhost:4173 --pages /dashboard,/dashboard/members
 npm run perf:measure -- --json > before.json

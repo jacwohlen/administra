@@ -1,5 +1,5 @@
 /**
- * Shared by the endpoints of Alleda's API under /api/v1/ (docs/API.md):
+ * Shared by the endpoints of Azumus's API under /api/v1/ (docs/API.md):
  * JSON answers, errors in one shape, and CORS for the origins of the
  * calling key.
  *

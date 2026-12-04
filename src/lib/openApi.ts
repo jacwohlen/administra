@@ -1,5 +1,5 @@
 /**
- * The OpenAPI 3.1 description of Alleda's API for other systems
+ * The OpenAPI 3.1 description of Azumus's API for other systems
  * (docs/API.md), served at /api/v1/openapi.json and shown with Scalar at
  * /api/docs, where a key can be tried against the instance itself.
  *
@@ -105,11 +105,11 @@ const EVENT_ERRORS = {
   )
 };
 
-const DESCRIPTION = `Read Alleda from other systems, for example the club's website.
+const DESCRIPTION = `Read Azumus from other systems, for example the club's website.
 
 **Authentication.** Every request sends an API key in the header
 \`Authorization: Bearer alleda_…\`, never in the URL. Admins create keys in
-Alleda under *Integrationen → API-Schlüssel*; a key is shown once. Each key
+Azumus under *Integrationen → API-Schlüssel*; a key is shown once. Each key
 reads only what its scopes allow:
 
 ${API_SCOPES.map((s) => `- \`${s}\`: ${SCOPE_TEXT[s]}`).join('\n')}
@@ -126,7 +126,7 @@ Servers and \`curl\` send no \`Origin\` and are not affected.
 \`activity_report:read\` lists no websites,
 so every request from a browser is refused (\`403\`); keep it on the
 program's server like a password. Trying it on this page is possible all the
-same: it is Alleda's own page, not another website.
+same: it is Azumus's own page, not another website.
 
 **Caching.** Training plan answers may be kept for five minutes
 (\`Cache-Control: private, max-age=300\`), by browsers and the website's
@@ -138,17 +138,17 @@ export function openApiDocument(origin: string): Record<string, unknown> {
   return {
     openapi: '3.1.0',
     info: {
-      title: 'Alleda API',
+      title: 'Azumus API',
       version: '1',
       description: DESCRIPTION
     },
-    servers: [{ url: `${origin}/api/v1`, description: 'This Alleda instance' }],
+    servers: [{ url: `${origin}/api/v1`, description: 'This Azumus instance' }],
     security: [{ apiKey: [] }],
     tags: [
       {
         name: 'Training plan',
         description:
-          'Who leads which training on which date, the topic, cancellations and holidays, as on the plan page in Alleda.'
+          'Who leads which training on which date, the topic, cancellations and holidays, as on the plan page in Azumus.'
       },
       {
         name: 'Events',
@@ -158,7 +158,7 @@ export function openApiDocument(origin: string): Record<string, unknown> {
       {
         name: 'Reports',
         description:
-          'The Einsätze report as admins see it in Alleda, e.g. for the treasurer. Personal data: keys for servers only.'
+          'The Einsätze report as admins see it in Azumus, e.g. for the treasurer. Personal data: keys for servers only.'
       }
     ],
     paths: {
@@ -297,7 +297,7 @@ Scope: \`event_participants:read\`.`,
           operationId: 'getActivityReport',
           summary: 'Einsätze report for a period',
           description: `Per person: trainings checked in as main trainer, as assistant, and days coached at events (every event day in the period, a half day 0.5; two events on one day count once). Below, every training held with its trainers, every event with coaches, and planned dates whose check-in shows no main trainer (\`checks\`, not counted).
-Computed exactly like the report admins open in Alleda (*Einsätze*) and its PDF, so the numbers match.
+Computed exactly like the report admins open in Azumus (*Einsätze*) and its PDF, so the numbers match.
 
 With \`member\`: only that person, their counts, the trainings they were a trainer at, the events they coached and the dates planned for them.
 
@@ -517,7 +517,7 @@ Scope: \`activity_report:read\`.`,
             memberId: {
               type: 'integer',
               description:
-                "The member's id in Alleda (the Webling id for members from Webling), to tell two people with the same name apart",
+                "The member's id in Azumus (the Webling id for members from Webling), to tell two people with the same name apart",
               examples: [4711]
             },
             firstname: { type: 'string', examples: ['Anna'] },
@@ -539,7 +539,7 @@ Scope: \`activity_report:read\`.`,
           properties: {
             memberId: {
               type: 'integer',
-              description: "The member's id in Alleda (the Webling id for members from Webling)",
+              description: "The member's id in Azumus (the Webling id for members from Webling)",
               examples: [4711]
             },
             firstname: { type: 'string', examples: ['Anna'] },
