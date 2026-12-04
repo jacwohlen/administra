@@ -1,4 +1,4 @@
-<img class="rotating" src="/administra-logo.svg" alt="Alleda" />
+<img class="rotating" src="/administra-logo.svg" alt="Azumus" />
 
 <style>
   .rotating {

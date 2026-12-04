@@ -19,7 +19,7 @@
 
   /**
    * Admins: the API keys other systems (the club's website) use to read
-   * Alleda under /api/v1/ (docs/API.md). A new key is shown once; editing
+   * Azumus under /api/v1/ (docs/API.md). A new key is shown once; editing
    * changes name, what it may read, websites (CORS) and how trainers are
    * named; deleting revokes it at once. A key for personal data (event
    * participants) is for servers only: it lists no websites.

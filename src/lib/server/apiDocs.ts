@@ -60,7 +60,7 @@ export function apiDocsPage(nonce: string): string {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>Alleda API</title>
+    <title>Azumus API</title>
     <link rel="icon" href="/favicon.ico" />
   </head>
   <body>
