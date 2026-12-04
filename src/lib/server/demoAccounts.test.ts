@@ -4,11 +4,11 @@ import { DEMO_ACCOUNTS, DEMO_ROLES, demoAccountFor } from './demoAccounts';
 describe('demoAccountFor', () => {
   it('maps each demo role to its seeded account', () => {
     expect(demoAccountFor('admin')).toEqual({
-      email: 'vorstand@demo.alleda.ch',
+      email: 'vorstand@demo.azumus.ch',
       password: 'administra-demo'
     });
-    expect(demoAccountFor('trainer')?.email).toBe('trainer@demo.alleda.ch');
-    expect(demoAccountFor('member')?.email).toBe('mitglied@demo.alleda.ch');
+    expect(demoAccountFor('trainer')?.email).toBe('trainer@demo.azumus.ch');
+    expect(demoAccountFor('member')?.email).toBe('mitglied@demo.azumus.ch');
   });
 
   it('has an account for every role and nothing else', () => {

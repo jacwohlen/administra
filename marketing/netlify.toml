@@ -1,4 +1,4 @@
-# alleda.ch — the marketing site (a separate Netlify site with base
+# azumus.ch — the marketing site (a separate Netlify site with base
 # directory "marketing"; the app has its own netlify.toml at the repo root).
 # Static files only: no framework, no JavaScript. See marketing/README.md.
 
@@ -11,10 +11,22 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# One address: www ends up on alleda.ch
+# One address: www and the old name's domain (alleda.ch) end up on azumus.ch
+[[redirects]]
+  from = "https://www.azumus.ch/*"
+  to = "https://azumus.ch/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://alleda.ch/*"
+  to = "https://azumus.ch/:splat"
+  status = 301
+  force = true
+
 [[redirects]]
   from = "https://www.alleda.ch/*"
-  to = "https://alleda.ch/:splat"
+  to = "https://azumus.ch/:splat"
   status = 301
   force = true
 

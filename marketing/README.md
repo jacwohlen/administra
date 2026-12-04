@@ -1,8 +1,7 @@
-# alleda.ch — marketing site
+# azumus.ch — marketing site
 
-The public website for Azumus (formerly Administra, Adsumus and Alleda;
-the site stays on alleda.ch until an Azumus domain exists, see
-[`docs/BRAND.md`](../docs/BRAND.md); the repository is still called
+The public website for Azumus (formerly Administra, Adsumus and Alleda,
+see [`docs/BRAND.md`](../docs/BRAND.md); the repository is still called
 administra): what it does, the demo link, and a contact form for interested
 clubs. Plain static HTML and CSS in [`public/`](public/), no build step, no cookies, no tracking, no third-party
 fonts or scripts; two small scripts of our own (the light/dark switch and
@@ -18,7 +17,7 @@ the presence grid behind the hero, `public/assets/`).
 | Datenschutzerklärung   | [`public/datenschutz/index.html`](public/datenschutz/index.html) |
 | Not found (both)       | [`public/404.html`](public/404.html)                             |
 
-The demo it links to (demo.alleda.ch) is described in
+The demo it links to (demo.azumus.ch) is described in
 [`docs/DEMO.md`](../docs/DEMO.md).
 
 ## Before going live
@@ -61,14 +60,14 @@ The app keeps its own release flow; the two are separate Netlify sites and
 never wait for each other. Every pull request gets a Deploy Preview of the
 site (placeholders allowed there).
 
-Keep in mind that the demo (demo.alleda.ch) builds `prod`: describe a
+Keep in mind that the demo (demo.azumus.ch) builds `prod`: describe a
 new app feature on the site only once it is promoted, or the screenshots
 and the demo disagree.
 
 ## Netlify setup (once)
 
-The project already exists: **alleda-marketing** in the team
-"Andreas Schmid’s team" (https://app.netlify.com/projects/alleda-marketing),
+The project already exists: **azumus-marketing** in the team
+"Andreas Schmid’s team" (https://app.netlify.com/projects/azumus-marketing),
 form detection on. What is left:
 
 1. Project configuration → Build & deploy → **Link repository** → GitHub →
@@ -76,11 +75,12 @@ form detection on. What is left:
 2. **Base directory: `marketing`**. Build command and publish directory
    come from [`marketing/netlify.toml`](netlify.toml) (`node
 check-placeholders.mjs`, `public`). **Production branch: `main`**.
-3. Domains: `alleda.ch` as primary domain and `www.alleda.ch` as an
-   alias, which `netlify.toml` redirects to `https://alleda.ch`. In the
+3. Domains: `azumus.ch` as primary domain; `www.azumus.ch` and the old
+   `alleda.ch` / `www.alleda.ch` as aliases, which `netlify.toml` redirects
+   to `https://azumus.ch`. In the
    DNS: the apex to Netlify (A record `75.2.60.5`, or a flattened CNAME
-   to `alleda-marketing.netlify.app`) and `www` as a CNAME to
-   `alleda-marketing.netlify.app`, with any proxy off ("DNS only"), so
+   to `azumus-marketing.netlify.app`) and `www` as a CNAME to
+   `azumus-marketing.netlify.app`, with any proxy off ("DNS only"), so
    Netlify can issue the certificates.
 4. **Forms**: add an e-mail notification for the form `kontakt` to your
    address (Forms → Notifications). Netlify detects the form at deploy time

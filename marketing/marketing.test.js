@@ -89,7 +89,7 @@ describe.each(pages)('$name', ({ name, html, doc }) => {
       const file = targetFile(url);
       if (!file) {
         expect(url, url).toMatch(
-          /^(https:\/\/(demo\.)?alleda\.ch(\/|$)|mailto:kontakt@alleda\.ch$)/
+          /^(https:\/\/(demo\.)?azumus\.ch(\/|$)|mailto:kontakt@alleda\.ch$)/
         );
         continue;
       }
@@ -171,9 +171,9 @@ describe('languages', () => {
 
   it('both home pages name each other as alternates', () => {
     const expected = {
-      de: 'https://alleda.ch/',
-      en: 'https://alleda.ch/en/',
-      'x-default': 'https://alleda.ch/'
+      de: 'https://azumus.ch/',
+      en: 'https://azumus.ch/en/',
+      'x-default': 'https://azumus.ch/'
     };
     expect(alternates(german)).toEqual(expected);
     expect(alternates(english)).toEqual(expected);
