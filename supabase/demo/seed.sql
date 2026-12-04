@@ -205,7 +205,7 @@ INSERT INTO public.app_settings (key, value) VALUES
   ('club.name', '"Budo-Club Musterwil"'),
   ('club.url', '"https://azumus.ch"'),
   ('club.logo', '"/brand/logo/administra-logo.svg"'),
-  ('club.contactEmail', '"demo@alleda.ch"'),
+  ('club.contactEmail', '"demo@azumus.ch"'),
   ('club.sections', '["Judo", "Aikido"]'),
   ('locale.default', '"de"');
 
@@ -1612,7 +1612,7 @@ SELECT m.id, k.kind, m.email,
           END
        || E'\n\nDen Stand deiner Anmeldung siehst du jederzeit hier:\n'
        || 'https://demo.azumus.ch/probetraining/status/' || m."trialToken"
-       || E'\n\nBei Fragen erreichst du uns unter demo@alleda.ch.\n\n'
+       || E'\n\nBei Fragen erreichst du uns unter demo@azumus.ch.\n\n'
        || E'Sportliche Grüsse\nBudo-Club Musterwil',
        CASE WHEN k.kind = 'welcome' AND m.id = 381 THEN 'skipped' ELSE 'sent' END,
        k.at,

@@ -89,7 +89,7 @@ describe.each(pages)('$name', ({ name, html, doc }) => {
       const file = targetFile(url);
       if (!file) {
         expect(url, url).toMatch(
-          /^(https:\/\/(demo\.)?azumus\.ch(\/|$)|mailto:kontakt@alleda\.ch$)/
+          /^(https:\/\/(demo\.)?azumus\.ch(\/|$)|mailto:kontakt@azumus\.ch$)/
         );
         continue;
       }

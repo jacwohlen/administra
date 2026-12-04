@@ -24,7 +24,7 @@ The demo it links to (demo.azumus.ch) is described in
 
 1. **Legal pages.** For now the site runs under the club's identity: JAC
    Wohlen is the operator in the Impressum and the Datenschutzerklärung,
-   with the contact address `kontakt@alleda.ch` (forwarded to the
+   with the contact address `kontakt@azumus.ch` (forwarded to the
    club's Google Workspace; it must work before going live) and the demo
    database in Zürich. If the forwarding runs through another provider
    (e.g. Cloudflare Email Routing), name it in the Datenschutzerklärung. A `[[…]]` placeholder added later fails production
