@@ -5,8 +5,6 @@
   import Fa from 'svelte-fa';
   import { toaster } from '#lib/toast.ts';
   import CreateButton from '#lib/components/assistant/CreateButton.svelte';
-  import AssistantDialog from '#lib/components/assistant/AssistantDialog.svelte';
-  import LessonPlanReview from '#lib/components/assistant/LessonPlanReview.svelte';
   import { loadAssistantStatus } from '#lib/assistant/client.ts';
   import {
     lessonPlanLines,
@@ -680,24 +678,26 @@
 
 {#if showAssistant && assistantFor}
   {@const target = assistantFor}
-  <AssistantDialog
-    kind="lesson_plan"
-    context={{ trainingId: target.trainingId, date: target.date }}
-    onclose={() => (assistantFor = null)}
-  >
-    {#snippet review(proposal, back)}
-      <LessonPlanReview
-        {proposal}
-        trainingId={target.trainingId}
-        date={target.date}
-        existing={assistantStale ? null : toExistingPlan(lessonPlan)}
-        loading={isLoading || assistantStale}
-        onback={back}
-        oncancel={() => (assistantFor = null)}
-        onreload={loadLessonPlan}
-        onapplied={assistantApplied}
-        ondownload={downloadFile}
-      />
-    {/snippet}
-  </AssistantDialog>
+  {#await Promise.all( [import('#lib/components/assistant/AssistantDialog.svelte'), import('#lib/components/assistant/LessonPlanReview.svelte')] ) then [{ default: AssistantDialog }, { default: LessonPlanReview }]}
+    <AssistantDialog
+      kind="lesson_plan"
+      context={{ trainingId: target.trainingId, date: target.date }}
+      onclose={() => (assistantFor = null)}
+    >
+      {#snippet review(proposal, back)}
+        <LessonPlanReview
+          {proposal}
+          trainingId={target.trainingId}
+          date={target.date}
+          existing={assistantStale ? null : toExistingPlan(lessonPlan)}
+          loading={isLoading || assistantStale}
+          onback={back}
+          oncancel={() => (assistantFor = null)}
+          onreload={loadLessonPlan}
+          onapplied={assistantApplied}
+          ondownload={downloadFile}
+        />
+      {/snippet}
+    </AssistantDialog>
+  {/await}
 {/if}

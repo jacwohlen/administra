@@ -24,6 +24,17 @@ export class AssistantRequestError extends Error {
 let status: Promise<AssistantStatus> | null = null;
 const OFF: AssistantStatus = { configured: false, remaining: null };
 
+/**
+ * Hydrates whether the assistant is configured on this deployment from
+ * `dashboard/+layout.server.ts`, avoiding a `GET /api/assistant` round trip on
+ * every cold dashboard load. The dialog still calls `refreshAssistantStatus()`
+ * when opened to fetch the live remaining quota.
+ */
+export function hydrateAssistantConfigured(configured: boolean | undefined): void {
+  if (typeof configured !== 'boolean' || status !== null) return;
+  status = Promise.resolve({ configured, remaining: null });
+}
+
 function fetchStatus(fetchFn: typeof fetch): Promise<{ ok: boolean; status: AssistantStatus }> {
   return fetchFn('/api/assistant', { headers: { accept: 'application/json' } })
     .then(async (res) =>

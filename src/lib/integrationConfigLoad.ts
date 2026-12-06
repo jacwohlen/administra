@@ -1,11 +1,16 @@
 import { supabaseClient } from './supabase';
 import { applyIntegrationConfig, parseIntegrationConfig } from './integrationConfig';
 
+export interface HydratedIntegrationConfig {
+  connections: unknown[];
+  groups: unknown[];
+}
+
 /**
  * Loads the integration configuration (`./integrationConfig`) once per app
- * session, for staff: the dashboard layout awaits it before a page renders,
- * and loaders that need it before the layout is done (the training plan's
- * trainers) await it too; both share one request.
+ * session, for staff: the dashboard layout hydrates it synchronously from its
+ * server load (or falls back to fetching once per session), and loaders that
+ * need it share the same state.
  *
  * A failure is logged and not cached, so the next navigation tries again;
  * until then the built-in rules apply, they are what the seeded catalog
@@ -14,6 +19,29 @@ import { applyIntegrationConfig, parseIntegrationConfig } from './integrationCon
 
 let loaded = false;
 let pending: Promise<void> | null = null;
+
+function applyRows(connections: readonly unknown[], groups: readonly unknown[]): void {
+  // No connection to read (none configured, or RLS shows none): the
+  // built-in rules, rather than hiding nothing
+  applyIntegrationConfig(
+    connections.length > 0 ? parseIntegrationConfig(connections, groups) : null
+  );
+  loaded = true;
+}
+
+/**
+ * Hydrates the integration configuration synchronously from server-loaded rows
+ * so cold dashboard loads need zero browser round trips.
+ */
+export function hydrateIntegrationConfig(
+  payload: HydratedIntegrationConfig | null | undefined
+): boolean {
+  if (!payload || !Array.isArray(payload.connections) || !Array.isArray(payload.groups)) {
+    return false;
+  }
+  applyRows(payload.connections, payload.groups);
+  return true;
+}
 
 export function loadIntegrationConfig(): Promise<void> {
   if (loaded) return Promise.resolve();
@@ -35,14 +63,8 @@ async function fetchIntegrationConfig(): Promise<void> {
       return;
     }
     const rows = Array.isArray(connections.data) ? connections.data : [];
-    // No connection to read (none configured, or RLS shows none): the
-    // built-in rules, rather than hiding nothing
-    applyIntegrationConfig(
-      rows.length > 0
-        ? parseIntegrationConfig(rows, Array.isArray(groups.data) ? groups.data : [])
-        : null
-    );
-    loaded = true;
+    const groupRows = Array.isArray(groups.data) ? groups.data : [];
+    applyRows(rows, groupRows);
   } catch (e) {
     console.error('Error loading the integration configuration:', e);
   }

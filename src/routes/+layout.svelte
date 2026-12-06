@@ -7,6 +7,7 @@
   import { _, locale } from 'svelte-i18n';
   import { DEMO_INFO_URL } from '#lib/demo.ts';
   import { applyDayjsLocale } from '#lib/dayjsLocale.ts';
+  import { clearQueryCache } from '#lib/queryCache.ts';
   import type { Snippet } from 'svelte';
   import type { LayoutData } from './$types';
 
@@ -35,6 +36,7 @@
       // only when it differs from the one the page was loaded with;
       // otherwise every page would load all of its data twice.
       if (session?.expires_at !== data.session?.expires_at) {
+        clearQueryCache();
         refreshAll();
       }
     });

@@ -4,6 +4,7 @@
   import type { Medal, MemberMedal, PastEvent } from '#lib/models.ts';
   import { MEDALS, medalEmoji, medalTally, sortMedals } from '#lib/gradeUtils.ts';
   import { supabaseClient } from '#lib/supabase.ts';
+  import { invalidateQueryCache } from '#lib/queryCache.ts';
   import { toaster } from '#lib/toast.ts';
   import MedalTally from './MedalTally.svelte';
   import Fa from 'svelte-fa';
@@ -101,6 +102,7 @@
       toaster.error({ title: $_('medals.saveError') });
       return;
     }
+    invalidateQueryCache('club:medalCounts');
     toaster.success({ title: $_('medals.saveSuccess') });
     showAdd = false;
     onchanged?.();
@@ -114,6 +116,7 @@
       toaster.error({ title: $_('medals.deleteError') });
       return;
     }
+    invalidateQueryCache('club:medalCounts');
     toaster.success({ title: $_('medals.deleteSuccess') });
     onchanged?.();
   }

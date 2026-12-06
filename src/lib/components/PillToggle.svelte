@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { SegmentedControl } from '@skeletonlabs/skeleton-svelte';
-
   /**
    * Pill toggle for choosing one of 2–4 views of the same list (styled in
    * app.css as the radio-group). Use chips instead when there are more
@@ -24,25 +22,31 @@
   } = $props();
 </script>
 
-<SegmentedControl
-  {name}
-  {value}
-  {disabled}
-  aria-label={label}
-  onValueChange={(e) => {
-    if (e.value) onchange(e.value);
-  }}
->
+<div role="radiogroup" aria-label={label} data-scope="radio-group" data-part="root">
   {#each options as o (o.value)}
-    <SegmentedControl.Item value={o.value}>
-      <SegmentedControl.ItemHiddenInput />
-      <SegmentedControl.ItemText>
+    {@const checked = value === o.value}
+    <label
+      data-scope="radio-group"
+      data-part="item"
+      data-state={checked ? 'checked' : 'unchecked'}
+      data-disabled={disabled ? '' : undefined}
+    >
+      <input
+        type="radio"
+        data-scope="radio-group"
+        data-part="item-hidden-input"
+        {name}
+        value={o.value}
+        {checked}
+        {disabled}
+        onchange={() => onchange(o.value)}
+      />
+      <span data-scope="radio-group" data-part="item-text">
         {o.label}
         {#if o.count !== undefined}
           <span class="tabular-nums opacity-70 ml-1">{o.count}</span>
         {/if}
-      </SegmentedControl.ItemText>
-    </SegmentedControl.Item>
+      </span>
+    </label>
   {/each}
-  <SegmentedControl.Indicator />
-</SegmentedControl>
+</div>

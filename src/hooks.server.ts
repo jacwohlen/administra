@@ -51,23 +51,26 @@ const setup: Handle = async ({ event, resolve }) => {
   // Checks the session cookie's token: with asymmetric JWT signing keys
   // getClaims() verifies it locally against the cached public key (no request
   // to Supabase Auth); with the legacy shared secret it asks the Auth server
-  // like getUser() (docs/PERFORMANCE.md).
-  event.locals.safeGetSession = async () => {
-    const {
-      data: { session }
-    } = await event.locals.supabase.auth.getSession();
-    if (!session) {
-      return { session: null, user: null };
-    }
-    const { data, error } = await event.locals.supabase.auth.getClaims();
-    const userId = data?.claims.sub;
-    if (error || !userId || userId !== session.user.id) {
-      return { session: null, user: null };
-    }
-    // The e-mail from the same verified token: plan mails use it as Reply-To
-    const email = typeof data.claims.email === 'string' ? data.claims.email : undefined;
-    return { session, user: { id: userId, email } };
-  };
+  // like getUser() (docs/PERFORMANCE.md). Memoized per request so layout and
+  // page server loads share one verification.
+  let sessionPromise: ReturnType<typeof event.locals.safeGetSession> | undefined;
+  event.locals.safeGetSession = () =>
+    (sessionPromise ??= (async () => {
+      const {
+        data: { session }
+      } = await event.locals.supabase.auth.getSession();
+      if (!session) {
+        return { session: null, user: null };
+      }
+      const { data, error } = await event.locals.supabase.auth.getClaims();
+      const userId = data?.claims.sub;
+      if (error || !userId || userId !== session.user.id) {
+        return { session: null, user: null };
+      }
+      // The e-mail from the same verified token: plan mails use it as Reply-To
+      const email = typeof data.claims.email === 'string' ? data.claims.email : undefined;
+      return { session, user: { id: userId, email } };
+    })());
 
   // A language picked in the profile menu wins over the browser's. Strip
   // q-values and reject malformed tags so raw Accept-Language headers never
@@ -92,9 +95,16 @@ const setup: Handle = async ({ event, resolve }) => {
     ? clubConfig.defaultLocale
     : fallbackLocaleFor(lang);
 
+  // Dark mode synced via cookie so returning dark-mode users never see a white
+  // flash before client JS runs (no inline script needed, keeps CSP strict).
+  const themeClass = event.cookies.get('azumus_theme') === 'dark' ? 'class="dark"' : '';
+
   const response = await resolve(event, {
     transformPageChunk: ({ html }) =>
-      html.replace('%lang%', documentLang).replace('%supabase.preconnect%', preconnect),
+      html
+        .replace('%lang%', documentLang)
+        .replace('%theme.class%', themeClass)
+        .replace('%supabase.preconnect%', preconnect),
     filterSerializedResponseHeaders(name) {
       return name === 'content-range' || name === 'x-supabase-api-version';
     }

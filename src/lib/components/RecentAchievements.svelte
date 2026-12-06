@@ -4,28 +4,35 @@
   import { hoverTip, isPinned, leaveTip, tapTip } from '#lib/badgeTip.svelte.ts';
   import BadgeTile from './BadgeTile.svelte';
   import BadgeTooltip from './BadgeTooltip.svelte';
-  import { supabaseClient } from '#lib/supabase.ts';
   import { displayConfig } from '#lib/appSettings.ts';
+  import { loadRecentAchievements } from '../../routes/dashboard/dayOverview';
   import { _ } from 'svelte-i18n';
   import dayjs from 'dayjs';
   import relativeTime from 'dayjs/plugin/relativeTime';
 
   dayjs.extend(relativeTime);
 
-  let achievements: RecentAchievement[] = $state([]);
-  let loading = $state(true);
+  let { initial }: { initial?: RecentAchievement[] } = $props();
 
-  async function loadAchievements() {
-    const { data, error } = await supabaseClient.rpc('get_recent_achievements', {
-      p_limit: displayConfig.recentAchievementsLimit
-    });
-    if (!error && Array.isArray(data)) {
-      achievements = data as RecentAchievement[];
+  let achievements: RecentAchievement[] = $state(initial ?? []);
+  let loading = $state(initial === undefined);
+
+  $effect(() => {
+    if (initial !== undefined) {
+      achievements = initial;
+      loading = false;
+      return;
     }
-    loading = false;
-  }
-
-  loadAchievements();
+    let active = true;
+    loadRecentAchievements(displayConfig.recentAchievementsLimit).then((rows) => {
+      if (!active) return;
+      achievements = rows;
+      loading = false;
+    });
+    return () => {
+      active = false;
+    };
+  });
 </script>
 
 <h3 class="mb-3">{$_('badges.recentAchievements.title')}</h3>

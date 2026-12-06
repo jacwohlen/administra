@@ -1,5 +1,6 @@
 <script lang="ts">
   import { navigating, page } from '$app/state';
+  import { preloadCode } from '$app/navigation';
   import Fa from 'svelte-fa';
   import {
     faAward,
@@ -21,28 +22,23 @@
   } from '@fortawesome/free-solid-svg-icons';
   import type { SubmitFunction } from '$app/forms';
   import { supabaseClient } from '#lib/supabase.ts';
+  import { clearQueryCache } from '#lib/queryCache.ts';
   import { enhance } from '$app/forms';
   import type { LayoutData } from './$types';
   import { _ } from 'svelte-i18n';
   import type { Snippet } from 'svelte';
   import AppToaster from '#lib/components/AppToaster.svelte';
   import LanguageSwitcher from '#lib/components/LanguageSwitcher.svelte';
-  import { loadAssistantStatus } from '#lib/assistant/client.ts';
 
   let { data, children }: { data: LayoutData; children: Snippet } = $props();
 
   let isAdmin = $derived(data.userProfile?.role === 'admin');
 
-  // Daten-Assistent: for whoever may save one of its proposals, and only
-  // where it is set up (PRIVATE_ANTHROPIC_API_KEY)
-  let assistantConfigured = $state(false);
-  $effect(() => {
-    if (data.canWrite || data.canPlanTrainings) {
-      loadAssistantStatus().then((s) => (assistantConfigured = s.configured));
-    }
-  });
+  // Daten-Assistent: hydrated from dashboard/+layout.server.ts (no extra GET /api/assistant)
+  let assistantConfigured = $derived(Boolean(data.assistantConfigured));
 
   const submitLogout: SubmitFunction = async ({ cancel }) => {
+    clearQueryCache();
     const { error } = await supabaseClient.auth.signOut({ scope: 'local' });
     if (error) {
       console.log(error);
@@ -113,19 +109,48 @@
     typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
   );
 
+  function persistThemeCookie(dark: boolean) {
+    document.cookie = `azumus_theme=${dark ? 'dark' : 'light'}; path=/; max-age=31536000; SameSite=Lax`;
+  }
+
   function toggleDarkMode() {
     isDark = !isDark;
     document.documentElement.classList.toggle('dark', isDark);
     localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    persistThemeCookie(isDark);
   }
 
   import { onMount } from 'svelte';
   onMount(() => {
     const saved = localStorage.getItem('theme');
-    if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-      document.documentElement.classList.add('dark');
-      isDark = true;
+    const dark =
+      saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('dark', dark);
+    isDark = dark;
+    persistThemeCookie(dark);
+
+    // Prewarm the main nav tabs' JS chunks during idle time so first taps
+    // (especially on phones without mouse hover) never wait on JS downloads.
+    const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (saveData) return;
+    const warm = () => {
+      for (const href of [
+        '/dashboard',
+        '/dashboard/trainings',
+        '/dashboard/events',
+        '/dashboard/exams',
+        '/dashboard/members',
+        '/dashboard/probetraining'
+      ] as const) {
+        void preloadCode(href);
+      }
+    };
+    if (typeof requestIdleCallback === 'function') {
+      const id = requestIdleCallback(warm, { timeout: 2500 });
+      return () => cancelIdleCallback(id);
     }
+    const timer = setTimeout(warm, 1200);
+    return () => clearTimeout(timer);
   });
 </script>
 

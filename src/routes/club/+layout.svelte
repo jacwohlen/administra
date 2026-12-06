@@ -1,6 +1,7 @@
 <script lang="ts">
   import { navigating, page } from '$app/state';
-  import { goto } from '$app/navigation';
+  import { goto, preloadCode } from '$app/navigation';
+  import { clearQueryCache } from '#lib/queryCache.ts';
   import Fa from 'svelte-fa';
   import {
     faArrowRightFromBracket,
@@ -48,24 +49,44 @@
     (page.route.id ?? '').startsWith('/club/members') ? '/club/members' : '/club'
   );
 
+  function persistThemeCookie(dark: boolean) {
+    document.cookie = `azumus_theme=${dark ? 'dark' : 'light'}; path=/; max-age=31536000; SameSite=Lax`;
+  }
+
   function toggleDarkMode() {
     isDark = !isDark;
     document.documentElement.classList.toggle('dark', isDark);
     localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    persistThemeCookie(isDark);
   }
 
   async function logout() {
     menuOpen = false;
+    clearQueryCache();
     await supabaseClient.auth.signOut({ scope: 'local' });
     await goto('/');
   }
 
   onMount(() => {
     const saved = localStorage.getItem('theme');
-    if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-      document.documentElement.classList.add('dark');
-      isDark = true;
+    const dark =
+      saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('dark', dark);
+    isDark = dark;
+    persistThemeCookie(dark);
+
+    const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (saveData) return;
+    const warm = () => {
+      void preloadCode('/club');
+      void preloadCode('/club/members');
+    };
+    if (typeof requestIdleCallback === 'function') {
+      const id = requestIdleCallback(warm, { timeout: 2500 });
+      return () => cancelIdleCallback(id);
     }
+    const timer = setTimeout(warm, 1200);
+    return () => clearTimeout(timer);
   });
 </script>
 

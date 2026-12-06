@@ -49,12 +49,20 @@
     }
   }
 
+  function adjacentDay(offset: number): Dayjs {
+    return utils.getMostRecentDateByWeekday(date.add(offset, 'days').day());
+  }
+
+  function preloadDay(offset: number) {
+    void loadDayOverview(adjacentDay(offset));
+  }
+
   function nextDay() {
-    showDay(utils.getMostRecentDateByWeekday(date.add(1, 'days').day()));
+    showDay(adjacentDay(1));
   }
 
   function previousDay() {
-    showDay(utils.getMostRecentDateByWeekday(date.subtract(1, 'days').day()));
+    showDay(adjacentDay(-1));
   }
 </script>
 
@@ -63,6 +71,8 @@
     <button
       class="btn preset-tonal-surface"
       aria-label="{$_('button.day')} -1"
+      onpointerenter={() => preloadDay(-1)}
+      onfocus={() => preloadDay(-1)}
       onclick={previousDay}
     >
       <Fa icon={faChevronLeft} /><span class="hidden sm:inline">{$_('button.day')}</span>
@@ -73,7 +83,13 @@
     <p class="text-xs text-surface-600-400">{date.format('DD.MM.YYYY')}</p>
   </div>
   <div>
-    <button class="btn preset-tonal-surface" aria-label="{$_('button.day')} +1" onclick={nextDay}>
+    <button
+      class="btn preset-tonal-surface"
+      aria-label="{$_('button.day')} +1"
+      onpointerenter={() => preloadDay(1)}
+      onfocus={() => preloadDay(1)}
+      onclick={nextDay}
+    >
       <span class="hidden sm:inline">{$_('button.day')}</span><Fa icon={faChevronRight} />
     </button>
   </div>
@@ -168,7 +184,7 @@
 
 <!-- Recent Achievements Section -->
 <section>
-  <RecentAchievements />
+  <RecentAchievements initial={data.recentAchievements} />
 </section>
 
 <style>

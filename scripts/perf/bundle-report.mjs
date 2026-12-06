@@ -9,7 +9,7 @@
 //
 // See docs/PERFORMANCE.md.
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -26,7 +26,12 @@ const { values: flags } = parseArgs({
 
 const repo = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const client = path.join(repo, '.svelte-kit', 'output', 'client');
-const generated = path.join(repo, '.svelte-kit', 'generated', 'client-optimized');
+// SvelteKit 3 puts the build manifest under generated/build/client-optimized
+const generated = existsSync(
+  path.join(repo, '.svelte-kit', 'generated', 'build', 'client-optimized')
+)
+  ? path.join(repo, '.svelte-kit', 'generated', 'build', 'client-optimized')
+  : path.join(repo, '.svelte-kit', 'generated', 'client-optimized');
 
 let manifest;
 try {

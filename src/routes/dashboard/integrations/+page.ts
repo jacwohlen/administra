@@ -26,12 +26,16 @@ const RUN_LIMIT = 50;
 const ID_CHUNK = 200;
 
 async function byIds<T>(table: string, columns: string, ids: number[]): Promise<T[]> {
-  const rows: T[] = [];
+  if (ids.length === 0) return [];
+  const chunks: number[][] = [];
   for (let i = 0; i < ids.length; i += ID_CHUNK) {
-    const { data, error: e } = await supabaseClient
-      .from(table)
-      .select(columns)
-      .in('id', ids.slice(i, i + ID_CHUNK));
+    chunks.push(ids.slice(i, i + ID_CHUNK));
+  }
+  const results = await Promise.all(
+    chunks.map((chunk) => supabaseClient.from(table).select(columns).in('id', chunk))
+  );
+  const rows: T[] = [];
+  for (const { data, error: e } of results) {
     if (e) throw e;
     rows.push(...((data ?? []) as T[]));
   }
