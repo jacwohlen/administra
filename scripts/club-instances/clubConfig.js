@@ -114,7 +114,7 @@ export function parseOperatorEnv(env) {
     netlifyToken: /** @type {string} */ (env.NETLIFY_AUTH_TOKEN),
     netlifyAccountSlug: /** @type {string} */ (env.NETLIFY_ACCOUNT_SLUG),
     netlifyInstallationId: Number(env.NETLIFY_GITHUB_INSTALLATION_ID),
-    repo: env.ADMINISTRA_REPO || 'jacwohlen/administra',
+    repo: env.ADMINISTRA_REPO || 'jacwohlen/azumus',
     releaseBranch: releaseBranch(env),
     googleClientId: /** @type {string} */ (env.GOOGLE_CLIENT_ID),
     googleClientSecret: /** @type {string} */ (env.GOOGLE_CLIENT_SECRET),
