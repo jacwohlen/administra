@@ -28,6 +28,78 @@ function supabaseOrigins(mode) {
   return origins;
 }
 
+/**
+ * Rewrites barrel imports from `@fortawesome/free-solid-svg-icons` into
+ * per-icon subpath imports during production builds, and configures Rolldown
+ * client chunking so commonly shared icons and tiny app helpers coalesce into
+ * a couple of cacheable chunks instead of 40+ sub-2KB HTTP requests.
+ * @returns {import('vite').Plugin}
+ */
+function splitFontAwesomeIcons() {
+  const barrelRe = /import\s*\{([^}]+)\}\s*from\s*['"]@fortawesome\/free-solid-svg-icons['"]\s*;?/g;
+  return {
+    name: 'split-fontawesome-icons',
+    apply: 'build',
+    configEnvironment(name) {
+      if (name !== 'client') return;
+      return {
+        build: {
+          rolldownOptions: {
+            output: {
+              codeSplitting: {
+                groups: [
+                  {
+                    name: 'icons-common',
+                    test: /@fortawesome\/free-solid-svg-icons\//,
+                    minShareCount: 3,
+                    priority: 20
+                  }
+                ]
+              }
+            }
+          }
+        }
+      };
+    },
+    transform(code, id) {
+      if (!code.includes('@fortawesome/free-solid-svg-icons') || id.includes('node_modules')) {
+        return null;
+      }
+      let changed = false;
+      const next = code.replace(barrelRe, (match, specifiers) => {
+        const parts = specifiers
+          .split(',')
+          .map((/** @type {string} */ s) => s.trim())
+          .filter(Boolean);
+        if (parts.length === 0) return match;
+        const rewritten = [];
+        const rest = [];
+        for (const part of parts) {
+          const [imported, local] = part
+            .split(/\s+as\s+/)
+            .map((/** @type {string} */ s) => s.trim());
+          if (/^fa[A-Z]/.test(imported)) {
+            rewritten.push(
+              local
+                ? `import { ${imported} as ${local} } from '@fortawesome/free-solid-svg-icons/${imported}';`
+                : `import { ${imported} } from '@fortawesome/free-solid-svg-icons/${imported}';`
+            );
+          } else {
+            rest.push(part);
+          }
+        }
+        if (rewritten.length === 0) return match;
+        changed = true;
+        if (rest.length > 0) {
+          rewritten.push(`import { ${rest.join(', ')} } from '@fortawesome/free-solid-svg-icons';`);
+        }
+        return rewritten.join('\n');
+      });
+      return changed ? { code: next, map: null } : null;
+    }
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const supabase = supabaseOrigins(mode);
   const supabaseWebSocket = /** @type {CspSources} */ (
@@ -65,6 +137,7 @@ export default defineConfig(({ mode }) => {
         }
       }),
       tailwindcss(),
+      splitFontAwesomeIcons(),
       // SvelteKit configuration (SvelteKit 3 no longer reads svelte.config.js)
       sveltekit({
         adapter: adapter(),

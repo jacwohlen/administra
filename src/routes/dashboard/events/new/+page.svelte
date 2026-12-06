@@ -1,5 +1,6 @@
 <script lang="ts">
   import { supabaseClient } from '#lib/supabase.ts';
+  import { invalidateQueryCache } from '#lib/queryCache.ts';
   import { goto } from '$app/navigation';
   import { _ } from 'svelte-i18n';
   import Fa from 'svelte-fa';
@@ -61,6 +62,8 @@
         return;
       }
 
+      invalidateQueryCache('events:');
+      invalidateQueryCache('dashboard:day:');
       await goto(`/dashboard/events/${data.id}`);
     } catch (e) {
       console.error('Error creating event:', e);

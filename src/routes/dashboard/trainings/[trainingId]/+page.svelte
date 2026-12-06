@@ -17,6 +17,7 @@
     faUserTie
   } from '@fortawesome/free-solid-svg-icons';
   import { supabaseClient } from '#lib/supabase.ts';
+  import { invalidateQueryCache } from '#lib/queryCache.ts';
   import { goto } from '$app/navigation';
   import { toaster } from '#lib/toast.ts';
 
@@ -50,6 +51,8 @@
         throw error;
       }
 
+      invalidateQueryCache('trainings:');
+      invalidateQueryCache('dashboard:day:');
       toaster.success({ title: $_('page.trainings.deleteSuccess') });
       await goto('/dashboard/trainings');
     } catch (error) {
@@ -141,4 +144,4 @@
 
 <!-- Logs section -->
 <h3>{$_('page.trainings.logs')}</h3>
-<LogList trainingId={data.id} />
+<LogList trainingId={data.id} initialLogs={data.logSummaries} />

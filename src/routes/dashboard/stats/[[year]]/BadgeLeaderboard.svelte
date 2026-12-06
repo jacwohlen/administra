@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { BadgeLeaderboardEntry } from '#lib/models.ts';
+  import { cachedQuery, invalidateQueryCache } from '#lib/queryCache.ts';
   import { supabaseClient } from '#lib/supabase.ts';
   import { _ } from 'svelte-i18n';
   import { toaster } from '#lib/toast.ts';
@@ -15,14 +16,22 @@
   let refreshing = $state(false);
 
   async function loadLeaderboard() {
-    const { data, error } = await supabaseClient.rpc('get_badge_leaderboard');
-
-    if (error) {
-      console.error('Error loading badge leaderboard:', error);
-    } else if (Array.isArray(data)) {
-      leaderboard = data as BadgeLeaderboardEntry[];
+    try {
+      leaderboard = await cachedQuery(
+        'stats:badgeLeaderboard',
+        async () => {
+          const { data, error } = await supabaseClient.rpc('get_badge_leaderboard');
+          if (error) {
+            console.error('Error loading badge leaderboard:', error);
+            return [];
+          }
+          return Array.isArray(data) ? (data as BadgeLeaderboardEntry[]) : [];
+        },
+        60_000
+      );
+    } finally {
+      loading = false;
     }
-    loading = false;
   }
 
   async function refreshAllBadges() {
@@ -31,6 +40,9 @@
     if (error) {
       toaster.error({ title: $_('badges.refreshError') });
     } else {
+      invalidateQueryCache('club:topBadges');
+      invalidateQueryCache('stats:');
+      invalidateQueryCache('dashboard:achievements:');
       toaster.success({ title: $_('badges.refreshSuccess') });
       await loadLeaderboard();
     }

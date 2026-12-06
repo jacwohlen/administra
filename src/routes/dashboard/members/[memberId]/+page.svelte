@@ -16,12 +16,11 @@
     faUpload
   } from '@fortawesome/free-solid-svg-icons';
   import { supabaseClient } from '#lib/supabase.ts';
+  import { invalidateQueryCache } from '#lib/queryCache.ts';
   import Fa from 'svelte-fa';
   import { blobToDataUrl } from '#lib/imageUtils.ts';
   import dayjs, { type Dayjs } from 'dayjs';
   import { goto, invalidate } from '$app/navigation';
-  import MemberForm from '../MemberForm.svelte';
-  import MergeMemberDialog from './MergeMemberDialog.svelte';
   import { avatarPath } from '#lib/memberMerge.ts';
   import { toaster } from '#lib/toast.ts';
   import {
@@ -258,6 +257,8 @@
       }
 
       // Show success toast and close only after save succeeds
+      invalidateQueryCache('members:');
+      invalidateQueryCache('club:');
       toaster.success({ title: $_('dialog.editMember.updateSuccess') });
       showEditFormDialog = false;
 
@@ -304,6 +305,8 @@
       }
 
       // Show success toast
+      invalidateQueryCache('members:');
+      invalidateQueryCache('club:');
       toaster.success({ title: $_('page.members.deleteSuccess') });
 
       // Navigate back to members list
@@ -423,51 +426,57 @@
         onclick={(e) => e.stopPropagation()}
       >
         <h3>{$_('dialog.editMember.title')}</h3>
-        <MemberForm
-          isEditing={true}
-          isSubmitting={isEditing}
-          id={data.id}
-          firstname={data.firstname}
-          lastname={data.lastname}
-          birthday={data.birthday}
-          mobile={data.mobile}
-          email={data.email}
-          licenseNumber={data.license_number}
-          notes={data.notes}
-          labels={data.labels}
-          managedBy={provider}
-          onclose={() => (showEditFormDialog = false)}
-          onsubmit={handleEditResponse}
-        />
+        {#await import('../MemberForm.svelte') then { default: MemberForm }}
+          <MemberForm
+            isEditing={true}
+            isSubmitting={isEditing}
+            id={data.id}
+            firstname={data.firstname}
+            lastname={data.lastname}
+            birthday={data.birthday}
+            mobile={data.mobile}
+            email={data.email}
+            licenseNumber={data.license_number}
+            notes={data.notes}
+            labels={data.labels}
+            managedBy={provider}
+            onclose={() => (showEditFormDialog = false)}
+            onsubmit={handleEditResponse}
+          />
+        {/await}
       </div>
     </div>
   {/if}
 
   {#if showMergeDialog}
-    <MergeMemberDialog
-      first={{
-        id: memberId,
-        firstname: data.firstname,
-        lastname: data.lastname,
-        birthday: data.birthday,
-        mobile: data.mobile,
-        email: data.email,
-        license_number: data.license_number ?? null,
-        labels: data.labels,
-        membership_status: data.membership_status,
-        archivedAt: data.archivedAt,
-        trialRegisteredAt: data.trialRegisteredAt
-      }}
-      onclose={() => (showMergeDialog = false)}
-      onmerged={(keepId) => {
-        showMergeDialog = false;
-        invalidate('members:list');
-        if (keepId === memberId) {
-          mergeCount++;
-          refresh();
-        } else goto(`/dashboard/members/${keepId}`);
-      }}
-    />
+    {#await import('./MergeMemberDialog.svelte') then { default: MergeMemberDialog }}
+      <MergeMemberDialog
+        first={{
+          id: memberId,
+          firstname: data.firstname,
+          lastname: data.lastname,
+          birthday: data.birthday,
+          mobile: data.mobile,
+          email: data.email,
+          license_number: data.license_number ?? null,
+          labels: data.labels,
+          membership_status: data.membership_status,
+          archivedAt: data.archivedAt,
+          trialRegisteredAt: data.trialRegisteredAt
+        }}
+        onclose={() => (showMergeDialog = false)}
+        onmerged={(keepId) => {
+          showMergeDialog = false;
+          invalidateQueryCache('members:');
+          invalidateQueryCache('club:');
+          invalidate('members:list');
+          if (keepId === memberId) {
+            mergeCount++;
+            refresh();
+          } else goto(`/dashboard/members/${keepId}`);
+        }}
+      />
+    {/await}
   {/if}
 
   {#if showDeleteConfirm}
@@ -493,6 +502,9 @@
       showAttendance
       achievements={data}
       editing={canWrite ? { events: data.pastEvents, onchanged: refresh } : null}
+      initialActivityDates={data.activityDates}
+      initialYearLogs={data.yearLogs}
+      initialYearCoaching={data.yearCoaching}
     >
       {#snippet photoAction()}
         {#if canWrite}

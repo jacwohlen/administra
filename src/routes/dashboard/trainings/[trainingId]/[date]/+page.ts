@@ -3,11 +3,15 @@ import type { ChecklistTrial, MMember } from './types';
 import type {
   MedalCounts,
   MemberSectionGrade,
-  MemberTopBadge,
   TrainingPlanBreak,
   TrainingPlanSession,
   TrialStatus
 } from '#lib/models.ts';
+import {
+  getMembersCurrentGrades,
+  getMembersMedalCounts,
+  getMembersTopBadges
+} from '#lib/sharedLookups.ts';
 import { supabaseClient } from '#lib/supabase.ts';
 import { error as err } from '@sveltejs/kit';
 import { buildMembersWithStreaks } from '#lib/trainingUtils.ts';
@@ -16,18 +20,18 @@ import { displayConfig, loadAppSettings } from '#lib/appSettings.ts';
 
 export const load = (async ({ params, parent }) => {
   // Page loads run concurrently with the root layout load, so the streak
-  // waits for any admin-configured streak length; every other query starts
-  // right away instead of one round trip later.
+  // waits for any admin-configured streak length (already hydrated on cold
+  // loads); club-wide lookups (`topBadges`, `grades`, `medalCounts`) share a
+  // 60s browser cache so switching weeks drops from 9 queries to 4.
   const settings = loadAppSettings();
   const [
     parentData,
     checklistResult,
     streakResult,
-    { data: topBadges },
-    { data: grades },
-    { data: medalCounts },
+    topBadges,
+    grades,
+    medalCounts,
     { data: trialMembers },
-    { data: planned },
     { data: planSession },
     { data: planBreaks }
   ] = await Promise.all([
@@ -46,18 +50,13 @@ export const load = (async ({ params, parent }) => {
         n: displayConfig.checklistStreakLength
       })
     ),
-    supabaseClient.rpc('get_members_top_badges'),
-    supabaseClient.rpc('get_members_current_grades'),
-    supabaseClient.rpc('get_members_medal_counts'),
+    getMembersTopBadges(),
+    getMembersCurrentGrades(),
+    getMembersMedalCounts(),
     supabaseClient
       .from('view_trial_members')
       .select('id, attendedCount, trialStatus, trialConfirmedAt'),
     // Trainingsplanung: what the TK planned for this date
-    supabaseClient
-      .from('training_plan_trainings')
-      .select('training_id')
-      .eq('training_id', params.trainingId)
-      .maybeSingle(),
     supabaseClient
       .from('training_plan_sessions')
       .select('*, trainer:members!training_plan_sessions_trainer_id_fkey (firstname, lastname)')
@@ -79,25 +78,19 @@ export const load = (async ({ params, parent }) => {
   }
 
   const badgeMap: Record<string, string> = {};
-  if (Array.isArray(topBadges)) {
-    for (const tb of topBadges as MemberTopBadge[]) {
-      badgeMap[tb.memberId] = tb.emoji;
-    }
+  for (const tb of topBadges) {
+    badgeMap[tb.memberId] = tb.emoji;
   }
 
   // Current grade per member in every section; the page picks the training's section
   const gradeMap: Record<string, MemberSectionGrade[]> = {};
-  if (Array.isArray(grades)) {
-    for (const g of grades as MemberSectionGrade[]) {
-      (gradeMap[g.memberId] ??= []).push(g);
-    }
+  for (const g of grades) {
+    (gradeMap[g.memberId] ??= []).push(g);
   }
 
   const medalMap: Record<string, MedalCounts> = {};
-  if (Array.isArray(medalCounts)) {
-    for (const m of medalCounts as MedalCounts[]) {
-      medalMap[m.memberId] = m;
-    }
+  for (const m of medalCounts) {
+    medalMap[m.memberId] = m;
   }
 
   // Attended-session count per trial member ("probetraining" label), so the
@@ -107,12 +100,11 @@ export const load = (async ({ params, parent }) => {
   const trialCountMap: Record<string, number> = {};
   const trialMap: Record<string, ChecklistTrial> = {};
   const startDates = new Map<number, string>();
-  const layoutParticipants =
-    (
-      parentData as unknown as {
-        participants?: { memberId: number; trialStartDate?: string | null }[];
-      }
-    ).participants ?? [];
+  const layoutData = parentData as unknown as {
+    participants?: { memberId: number; trialStartDate?: string | null }[];
+    isPlannedTraining?: boolean;
+  };
+  const layoutParticipants = layoutData.participants ?? [];
   for (const s of layoutParticipants) {
     if (s.trialStartDate) startDates.set(s.memberId, s.trialStartDate);
   }
@@ -144,7 +136,7 @@ export const load = (async ({ params, parent }) => {
     medalMap,
     trialCountMap,
     trialMap,
-    plan: planned
+    plan: layoutData.isPlannedTraining
       ? { session: planSession ?? null, break: breakOn(params.date, planBreaks ?? []) }
       : planSession
         ? { session: planSession, break: null }

@@ -10,12 +10,25 @@
   import AttendanceLog from './AttendanceLog.svelte';
   import AttendanceSummary from './AttendanceSummary.svelte';
 
-  let { memberId, linkToTraining = true }: { memberId: string; linkToTraining?: boolean } =
-    $props();
+  let {
+    memberId,
+    linkToTraining = true,
+    initialLogs = null,
+    initialCoaching = null
+  }: {
+    memberId: string;
+    linkToTraining?: boolean;
+    initialLogs?: Promise<Log[]> | null;
+    initialCoaching?: Promise<CoachingEntry[]> | null;
+  } = $props();
 
   let year = $state(new Date().getFullYear());
-  let l: Promise<Log[]> = $state(getLogs());
-  let coaching: Promise<CoachingEntry[]> = $state(getCoaching());
+  // Reuse the streamed promises started in `+page.ts` for the initial year
+  // (no post-mount waterfall); switching years fetches that year on demand.
+  // svelte-ignore state_referenced_locally
+  let l: Promise<Log[]> = $state(initialLogs ?? getLogs());
+  // svelte-ignore state_referenced_locally
+  let coaching: Promise<CoachingEntry[]> = $state(initialCoaching ?? getCoaching());
 
   async function getLogs() {
     // Fetch logs

@@ -104,6 +104,12 @@ h4,
   background-color: var(--color-surface-100-900);
 }
 
+/* Skip layout and paint for off-screen rows in long member/event lists */
+.list-virtualized > li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
+}
+
 .meta-item {
   display: flex;
   align-items: center;
@@ -315,8 +321,7 @@ body {
   }
 }
 
-/* Toast - Skeleton v4 is headless; zag-js places the group and stacks the
-   toasts through these variables (see src/lib/components/AppToaster.svelte) */
+/* Toast notifications (see src/lib/components/AppToaster.svelte) */
 [data-scope='toast'][data-part='group'] {
   z-index: 60;
 }
@@ -327,27 +332,7 @@ body {
   gap: 0.5rem;
   width: min(24rem, calc(100vw - 2rem));
   padding: 0.75rem 0.5rem 0.75rem 1rem;
-  translate: var(--x) var(--y);
-  scale: var(--scale);
-  z-index: var(--z-index);
-  height: var(--height);
-  opacity: var(--opacity);
   overflow-wrap: anywhere;
-  will-change: translate, opacity, scale;
-  transition:
-    translate 400ms,
-    scale 400ms,
-    opacity 400ms,
-    height 400ms;
-  transition-timing-function: cubic-bezier(0.21, 1.02, 0.73, 1);
-}
-
-[data-scope='toast'][data-part='root'][data-state='closed'] {
-  transition:
-    translate 400ms,
-    scale 400ms,
-    opacity 200ms;
-  transition-timing-function: cubic-bezier(0.06, 0.71, 0.55, 1);
 }
 
 [data-scope='toast'][data-part='message'] {

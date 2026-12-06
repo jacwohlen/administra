@@ -10,12 +10,10 @@ import type {
 } from '#lib/models.ts';
 import { supabaseClient } from '#lib/supabase.ts';
 import { getBadgeDefinitions, getGradeDefinitions } from '#lib/referenceData.ts';
-import { blobToDataUrl } from '#lib/imageUtils.ts';
-import { avatarPath } from '#lib/memberMerge.ts';
 
 export interface MemberProfileData extends MemberAchievements {
   member: DirectoryMember;
-  /** Full-size photo if one was uploaded, else the thumbnail */
+  /** 128px thumbnail immediately; ClubProfile upgrades to the 512px Storage image after render */
   photo: string | null;
   details: PrivateDetails | null;
 }
@@ -26,20 +24,11 @@ export async function loadMyMembers(): Promise<DirectoryMember[]> {
   return (data ?? []) as DirectoryMember[];
 }
 
-async function loadPhoto(member: DirectoryMember): Promise<string | null> {
-  if (!member.img || !member.imgUploaded) return member.img ?? null;
-  const { data } = await supabaseClient.storage
-    .from('avatars')
-    .download(avatarPath(member.id, member.imgUploaded));
-  return data ? await blobToDataUrl(data) : member.img;
-}
-
-async function loadDetails(member: DirectoryMember): Promise<PrivateDetails | null> {
-  if (!member.isMine) return null;
+async function loadDetails(memberId: number): Promise<PrivateDetails | null> {
   const { data } = await supabaseClient
     .from('members')
     .select('birthday, mobile, email')
-    .eq('id', member.id)
+    .eq('id', memberId)
     .maybeSingle<PrivateDetails>();
   return data;
 }
@@ -49,24 +38,44 @@ async function loadDetails(member: DirectoryMember): Promise<PrivateDetails | nu
  * member is not in the directory (inactive, trial candidate or unknown id).
  * Pass the directory row when the caller already has it (the account's own
  * members): that saves asking the directory for it a second time.
+ *
+ * When called with a numeric id (`/club/members/[memberId]`), all
+ * memberId-scoped queries run in parallel with `get_member_directory` so there
+ * is no two-stage waterfall, and the 512px Storage photo upgrades
+ * asynchronously in `ClubProfile.svelte`.
  */
 export async function loadMemberProfile(
   memberOrId: number | DirectoryMember
 ): Promise<MemberProfileData | null> {
-  const member =
-    typeof memberOrId === 'number'
-      ? (
-          await supabaseClient
-            .rpc('get_member_directory')
-            .eq('id', memberOrId)
-            .maybeSingle<DirectoryMember>()
-        ).data
-      : memberOrId;
-  if (!member) return null;
-  const memberId = member.id;
+  const memberId = typeof memberOrId === 'number' ? memberOrId : memberOrId.id;
+  const knownMember = typeof memberOrId === 'number' ? null : memberOrId;
+
+  const memberPromise: Promise<DirectoryMember | null> = knownMember
+    ? Promise.resolve(knownMember)
+    : Promise.resolve(
+        supabaseClient.rpc('get_member_directory').eq('id', memberId).maybeSingle<DirectoryMember>()
+      ).then(({ data }) => data ?? null);
+
+  // Own-only queries (`details`, `badgeProgress`): start right away when we
+  // already know `isMine`, otherwise run once the directory row confirms it.
+  const detailsPromise = knownMember
+    ? knownMember.isMine
+      ? loadDetails(memberId)
+      : Promise.resolve(null)
+    : memberPromise.then((m) => (m?.isMine ? loadDetails(memberId) : null));
+
+  const progressPromise = knownMember
+    ? knownMember.isMine
+      ? supabaseClient.rpc('get_member_badge_progress', { p_member_id: memberId })
+      : Promise.resolve(null)
+    : memberPromise.then((m) =>
+        m?.isMine
+          ? supabaseClient.rpc('get_member_badge_progress', { p_member_id: memberId })
+          : null
+      );
 
   const [
-    photo,
+    member,
     details,
     badgeResult,
     progressResult,
@@ -76,14 +85,10 @@ export async function loadMemberProfile(
     medalResult,
     gradeDefinitions
   ] = await Promise.all([
-    loadPhoto(member),
-    loadDetails(member),
+    memberPromise,
+    detailsPromise,
     supabaseClient.rpc('get_member_badges', { p_member_id: memberId }),
-    // Training, event and streak counts are attendance: own members only
-    // (get_member_badge_progress refuses the others)
-    member.isMine
-      ? supabaseClient.rpc('get_member_badge_progress', { p_member_id: memberId })
-      : null,
+    progressPromise,
     getBadgeDefinitions(),
     supabaseClient.rpc('get_member_current_grades', { p_member_id: memberId }),
     supabaseClient
@@ -99,12 +104,14 @@ export async function loadMemberProfile(
     getGradeDefinitions()
   ]);
 
+  if (!member) return null;
+
   const list = <T>(result: { data: unknown }): T[] =>
     (Array.isArray(result.data) ? result.data : []) as T[];
 
   return {
     member,
-    photo,
+    photo: member.img ?? null,
     details,
     badges: list<Badge>(badgeResult),
     badgeProgress: progressResult ? list<BadgeProgress>(progressResult) : null,

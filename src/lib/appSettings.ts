@@ -58,10 +58,35 @@ export function getSettingDefaults(): SettingValues {
 let loaded = false;
 let pending: Promise<void> | null = null;
 
+export interface AppSettingRow {
+  key: string;
+  value: unknown;
+}
+
+function applySettingRows(rows: AppSettingRow[]): void {
+  const values: SettingValues = Object.fromEntries(rows.map((row) => [row.key, row.value]));
+  Object.assign(clubConfig, applyClubSettings(envClubConfig, values));
+  Object.assign(displayConfig, applyDisplaySettings(DEFAULT_DISPLAY_CONFIG, values));
+  for (const key of Object.keys(settingValues)) delete settingValues[key];
+  Object.assign(settingValues, values);
+  loaded = true;
+}
+
+/**
+ * Hydrates runtime settings synchronously from server-loaded rows (embedded in
+ * the root layout's server data) so cold page loads need no browser round trip
+ * to `app_settings`.
+ */
+export function hydrateAppSettings(rows: AppSettingRow[] | null | undefined): boolean {
+  if (!Array.isArray(rows)) return false;
+  applySettingRows(rows);
+  return true;
+}
+
 /**
  * Loads the settings once per app session. Concurrent callers share one
- * request: hooks.client.ts starts it as the app boots, alongside the root
- * layout's server data, and the root layout awaits the same request.
+ * request; on normal page loads `+layout.server.ts` already hydrates them so
+ * this resolves immediately without a network call.
  */
 export function loadAppSettings(): Promise<void> {
   if (loaded) return Promise.resolve();
@@ -77,12 +102,7 @@ export function loadAppSettings(): Promise<void> {
 async function fetchAppSettings(): Promise<void> {
   const { data, error } = await supabaseClient.from('app_settings').select('key, value');
   if (error || !Array.isArray(data)) return;
-  const values: SettingValues = Object.fromEntries(data.map((row) => [row.key, row.value]));
-  Object.assign(clubConfig, applyClubSettings(envClubConfig, values));
-  Object.assign(displayConfig, applyDisplaySettings(DEFAULT_DISPLAY_CONFIG, values));
-  for (const key of Object.keys(settingValues)) delete settingValues[key];
-  Object.assign(settingValues, values);
-  loaded = true;
+  applySettingRows(data as AppSettingRow[]);
 }
 
 /** Call after editing `app_settings` so the next load refetches. */

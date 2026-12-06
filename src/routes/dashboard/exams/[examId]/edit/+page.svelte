@@ -5,6 +5,7 @@
   import Fa from 'svelte-fa';
   import { faArrowLeft, faTrash } from '@fortawesome/free-solid-svg-icons';
   import { supabaseClient } from '#lib/supabase.ts';
+  import { invalidateQueryCache } from '#lib/queryCache.ts';
   import { toaster } from '#lib/toast.ts';
   import ExamForm from '../../ExamForm.svelte';
   import type { PageData } from './$types';
@@ -24,6 +25,7 @@
       toaster.error({ title: $_('page.exams.deleteError') });
       return;
     }
+    invalidateQueryCache('exams:');
     toaster.success({ title: $_('page.exams.deleteSuccess') });
     await goto('/dashboard/exams');
   }

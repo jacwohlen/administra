@@ -4,7 +4,7 @@ import dayjs from 'dayjs';
 import type { TrainingPlanBreak, TrainingPlanSession } from '#lib/models.ts';
 import { plannableTrainingIds, type PlanEvent, type PlanTraining } from '#lib/trainingPlanUtils.ts';
 import { endsOnOrAfter } from '#lib/eventUtils.ts';
-import { loadPlanMembers } from './members';
+import { loadPlanMembers, prefetchPlanMemberInputs } from './members';
 import { REQUEST_COLUMNS, type PlanRequest } from '#lib/trainingPlanRequests.ts';
 import type { PageLoad } from './$types';
 
@@ -70,6 +70,11 @@ export const load: PageLoad = async ({ url, depends, parent }) => {
     own: canWrite && !canPlanTrainings ? await mainTrainingIds() : []
   }));
 
+  // Start member and trainer-log queries in parallel with the plan data so
+  // `loadPlanMembers()` does not add a second sequential round trip.
+  const memberInputs =
+    typeof prefetchPlanMemberInputs === 'function' ? prefetchPlanMemberInputs() : undefined;
+
   const [plan, sessions, breaks, events, { all, own }, myIds, requests] = await Promise.all([
     supabaseClient
       .from('training_plan_trainings')
@@ -107,10 +112,14 @@ export const load: PageLoad = async ({ url, depends, parent }) => {
   const trainings = (plan.data ?? []).map((p) => p.training).filter(Boolean);
   let members;
   try {
-    members = await loadPlanMembers(trainings, [
-      ...(sessions.data ?? []).flatMap((s) => (s.trainer_id ? [s.trainer_id] : [])),
-      ...requests.flatMap((r) => [r.from_member_id, r.to_member_id])
-    ]);
+    members = await loadPlanMembers(
+      trainings,
+      [
+        ...(sessions.data ?? []).flatMap((s) => (s.trainer_id ? [s.trainer_id] : [])),
+        ...requests.flatMap((r) => [r.from_member_id, r.to_member_id])
+      ],
+      memberInputs
+    );
   } catch (e) {
     throw err(500, (e as Error).message);
   }

@@ -6,7 +6,10 @@ vi.mock('svelte-i18n', async () => {
   const { readable } = await import('svelte/store');
   return { locale: readable('de'), waitLocale: vi.fn(async () => {}) };
 });
-vi.mock('#lib/appSettings.ts', () => ({ loadAppSettings: vi.fn(async () => {}) }));
+vi.mock('#lib/appSettings.ts', () => ({
+  hydrateAppSettings: vi.fn(() => false),
+  loadAppSettings: vi.fn(async () => {})
+}));
 
 import { load } from './+layout.ts';
 

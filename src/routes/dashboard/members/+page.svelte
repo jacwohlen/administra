@@ -5,9 +5,9 @@
   import { faChevronRight, faCodeMerge, faPlus } from '@fortawesome/free-solid-svg-icons';
   import { _ } from 'svelte-i18n';
   import { supabaseClient } from '#lib/supabase.ts';
+  import { invalidateQueryCache } from '#lib/queryCache.ts';
   import { toaster } from '#lib/toast.ts';
   import { invalidate } from '$app/navigation';
-  import MemberForm from './MemberForm.svelte';
   import { isCurrentMember, statusChip, visibleLabels } from '#lib/memberStatus.ts';
 
   let { data }: { data: PageData } = $props();
@@ -17,18 +17,25 @@
   let isSubmitting = $state(false);
   let showMemberFormDialog = $state(false);
 
+  // Precompute lowercased search keys once per list load so typing stays 60fps
+  // even with hundreds of members on budget phones.
+  let indexedMembers = $derived(
+    data.members.map((m) => ({
+      member: m,
+      current: isCurrentMember(m.membership_status),
+      firstlast: `${m.firstname} ${m.lastname}`.toLowerCase(),
+      lastfirst: `${m.lastname} ${m.firstname}`.toLowerCase()
+    }))
+  );
+
   let filtered = $derived.by(() => {
     const q = searchTerm.toLowerCase().trim();
     const visible: typeof data.members = [];
     let hidden = 0;
-    for (const m of data.members) {
-      if (q) {
-        const firstlast = `${m.firstname} ${m.lastname}`.toLowerCase();
-        const lastfirst = `${m.lastname} ${m.firstname}`.toLowerCase();
-        if (!firstlast.includes(q) && !lastfirst.includes(q)) continue;
-      }
-      if (showAll || isCurrentMember(m.membership_status)) {
-        visible.push(m);
+    for (const item of indexedMembers) {
+      if (q && !item.firstlast.includes(q) && !item.lastfirst.includes(q)) continue;
+      if (showAll || item.current) {
+        visible.push(item.member);
       } else {
         hidden++;
       }
@@ -84,6 +91,7 @@
 
       // Close modal and refresh only after the insert succeeds
       showMemberFormDialog = false;
+      invalidateQueryCache('members:');
       invalidate('members:list');
 
       // Show success toast
@@ -131,11 +139,13 @@
       onclick={(e) => e.stopPropagation()}
     >
       <h3>{$_('page.members.addMember')}</h3>
-      <MemberForm
-        {isSubmitting}
-        onclose={() => (showMemberFormDialog = false)}
-        onsubmit={addMember}
-      />
+      {#await import('./MemberForm.svelte') then { default: MemberForm }}
+        <MemberForm
+          {isSubmitting}
+          onclose={() => (showMemberFormDialog = false)}
+          onsubmit={addMember}
+        />
+      {/await}
     </div>
   </div>
 {/if}
@@ -153,7 +163,7 @@
   </label>
 </div>
 
-<ul class="flex flex-col gap-2">
+<ul class="flex flex-col gap-2 list-virtualized">
   {#each shown as m (m.id)}
     {@const status = statusChip(m.membership_status)}
     <li>

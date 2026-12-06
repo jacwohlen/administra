@@ -2,8 +2,6 @@
   import { onMount } from 'svelte';
   import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
   import AssistantButton from '#lib/components/assistant/AssistantButton.svelte';
-  import AssistantDialog from '#lib/components/assistant/AssistantDialog.svelte';
-  import TrainingPlanReview from './TrainingPlanReview.svelte';
   import { takeAssistantRequest } from '#lib/assistant/autoOpen.ts';
   import { loadAssistantStatus } from '#lib/assistant/client.ts';
   import Fa from 'svelte-fa';
@@ -278,27 +276,29 @@
 {/if}
 
 {#if showAssistant && data.canPlanTrainings}
-  <AssistantDialog kind="training_plan" onclose={closeAssistant}>
-    {#snippet review(proposal, back)}
-      <TrainingPlanReview
-        {proposal}
-        trainings={data.plannedTrainings}
-        members={data.members}
-        breaks={assistantBreaks ?? data.breaks}
-        onback={back}
-        oncancel={closeAssistant}
-        onapplied={() => {
-          assistantSaved = true;
-          closeAssistant();
-        }}
-        onpartial={(breaks) => {
-          // The review stays open; a new reading compares against these
-          assistantBreaks = breaks;
-          assistantSaved = true;
-        }}
-      />
-    {/snippet}
-  </AssistantDialog>
+  {#await Promise.all( [import('#lib/components/assistant/AssistantDialog.svelte'), import('./TrainingPlanReview.svelte')] ) then [{ default: AssistantDialog }, { default: TrainingPlanReview }]}
+    <AssistantDialog kind="training_plan" onclose={closeAssistant}>
+      {#snippet review(proposal, back)}
+        <TrainingPlanReview
+          {proposal}
+          trainings={data.plannedTrainings}
+          members={data.members}
+          breaks={assistantBreaks ?? data.breaks}
+          onback={back}
+          oncancel={closeAssistant}
+          onapplied={() => {
+            assistantSaved = true;
+            closeAssistant();
+          }}
+          onpartial={(breaks) => {
+            // The review stays open; a new reading compares against these
+            assistantBreaks = breaks;
+            assistantSaved = true;
+          }}
+        />
+      {/snippet}
+    </AssistantDialog>
+  {/await}
 {/if}
 
 {#if confirmRemove}

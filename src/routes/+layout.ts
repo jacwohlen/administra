@@ -3,7 +3,7 @@ import { browser } from '$app/env';
 import '#lib/i18n/index.ts';
 import { get } from 'svelte/store';
 import { locale, waitLocale } from 'svelte-i18n';
-import { loadAppSettings } from '#lib/appSettings.ts';
+import { hydrateAppSettings, loadAppSettings } from '#lib/appSettings.ts';
 import { readUserLocale } from '#lib/userLocale.ts';
 import { applyDayjsLocale } from '#lib/dayjsLocale.ts';
 import { setAppLocale } from '#lib/i18n/appLocale.ts';
@@ -12,6 +12,9 @@ export const load: LayoutLoad = async ({ data }) => {
   if (browser) {
     setAppLocale(readUserLocale() ?? window.navigator.language);
   }
+  // Hydrate synchronously from server data before any child page load runs so
+  // concurrent calls to `loadAppSettings()` resolve with zero network wait.
+  hydrateAppSettings(data?.appSettings);
   // Apply admin-configured settings before any page renders. Cached per
   // app session; failures fall back to the environment defaults.
   await Promise.all([loadAppSettings(), waitLocale()]);
