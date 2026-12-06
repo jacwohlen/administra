@@ -1,6 +1,6 @@
 # Azumus - Attendance Tracking System
 
-A modern attendance tracking system designed specifically for martial arts clubs and training organizations (formerly Administra, Adsumus and Alleda; the repository `jacwohlen/administra` and its identifiers keep the old names). Built with SvelteKit and Supabase, Azumus makes it easy to manage training sessions, track attendance, and generate insightful statistics.
+A modern attendance tracking system designed specifically for martial arts clubs and training organizations (formerly Administra, Adsumus and Alleda; the repository is `jacwohlen/azumus`, while the package and other identifiers keep the old names). Built with SvelteKit and Supabase, Azumus makes it easy to manage training sessions, track attendance, and generate insightful statistics.
 
 ## Features
 

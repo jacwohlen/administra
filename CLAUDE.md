@@ -1,6 +1,6 @@
 # Azumus
 
-Attendance tracking app for martial arts clubs (formerly Administra, Adsumus and Alleda: the repository, package, file and project names such as `administra-logo.svg` or `administra-demo` keep the old name; the API key prefix `alleda_` stays, and alleda.ch redirects to azumus.ch, see `docs/BRAND.md`). SvelteKit frontend + Supabase (PostgreSQL) backend, deployed on Netlify.
+Attendance tracking app for martial arts clubs (formerly Administra, Adsumus and Alleda: the repository is `jacwohlen/azumus`, but the package, file and project names such as `administra-logo.svg` or `administra-demo` keep the old name; the API key prefix `alleda_` stays, and alleda.ch redirects to azumus.ch, see `docs/BRAND.md`). SvelteKit frontend + Supabase (PostgreSQL) backend, deployed on Netlify.
 
 ## Commands
 

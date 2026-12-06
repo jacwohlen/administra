@@ -85,7 +85,7 @@ that runs the scripts:
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_SENDER_EMAIL` | One transactional mail account (e.g. Resend, Postmark) for sign-in codes and trial mails of all clubs |
 | `SMTP_SENDER_NAME`                                                          | Optional, default `Azumus`                                                                            |
 | `PUBLIC_SENTRY_DSN`                                                         | Optional, error reporting for all club sites                                                          |
-| `ADMINISTRA_REPO`                                                           | Optional, default `jacwohlen/administra`                                                              |
+| `ADMINISTRA_REPO`                                                           | Optional, default `jacwohlen/azumus`                                                                  |
 | `CLUB_RELEASE_BRANCH`                                                       | Optional, default `clubs`                                                                             |
 
 Custom SMTP is not optional in practice: Supabase's built-in mailer only

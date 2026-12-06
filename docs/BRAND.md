@@ -22,7 +22,7 @@ marketing site.
 | API key prefix `alleda_` and `WWW-Authenticate: Bearer realm="alleda"`                                          | Issued keys carry the prefix and `api_key_use()` checks it; a new prefix needs a migration that accepts both |
 | Calendar event UIDs (host fallback `alleda`)                                                                    | Changing them makes subscribed calendars show every training twice                                           |
 | Marketing theme key `alleda-theme` (localStorage)                                                               | A new key forgets every visitor's light/dark choice                                                          |
-| Repository `jacwohlen/administra`, package `administra`, `administra-logo.*`                                    | Identifiers, not shown as the product name                                                                   |
+| Package `administra`, `administra-logo.*`, `ADMINISTRA_REPO` (the repository itself is `jacwohlen/azumus`)      | Identifiers, not shown as the product name                                                                   |
 | Supabase projects (`Administra (Prod)`, `administra-demo`, `administra-<club>`), club sites `administra-<club>` | Names in the hosting accounts; `administra-demo` is also the demo's database marker                          |
 | Merged migrations                                                                                               | Never edited                                                                                                 |
 

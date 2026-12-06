@@ -69,7 +69,7 @@ describe('parseOperatorEnv', () => {
 
   it('defaults the repo and release branch', () => {
     const op = parseOperatorEnv(operatorEnv);
-    expect(op.repo).toBe('jacwohlen/administra');
+    expect(op.repo).toBe('jacwohlen/azumus');
     expect(op.releaseBranch).toBe('clubs');
     expect(op.netlifyInstallationId).toBe(123);
   });
