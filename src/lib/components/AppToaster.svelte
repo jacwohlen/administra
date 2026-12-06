@@ -1,10 +1,8 @@
 <script lang="ts">
-  import { Toast } from '@skeletonlabs/skeleton-svelte';
+  import { fly } from 'svelte/transition';
   import { _ } from 'svelte-i18n';
-  import { toaster } from '#lib/toast.ts';
+  import { toaster, toasts } from '#lib/toast.ts';
 
-  // Skeleton v4 is headless: the group renders only this template, nothing by
-  // itself (styles in app.css). The colour follows the toast type.
   const PRESETS: Record<string, string> = {
     success: 'preset-filled-success-500',
     error: 'preset-filled-error-500',
@@ -12,19 +10,42 @@
   };
 </script>
 
-<Toast.Group {toaster}>
-  {#snippet children(toast)}
-    <Toast
-      {toast}
-      class="card shadow-xl {PRESETS[toast.type ?? ''] ?? 'preset-filled-surface-950-50'}"
-    >
-      <Toast.Message>
-        <Toast.Title>{toast.title}</Toast.Title>
-        {#if toast.description}
-          <Toast.Description>{toast.description}</Toast.Description>
-        {/if}
-      </Toast.Message>
-      <Toast.CloseTrigger aria-label={$_('button.close')} />
-    </Toast>
-  {/snippet}
-</Toast.Group>
+{#if $toasts.length > 0}
+  <div
+    data-scope="toast"
+    data-part="group"
+    class="fixed bottom-4 right-4 z-60 flex flex-col gap-2 items-end pointer-events-none max-w-[calc(100vw-2rem)] print:hidden"
+    aria-live="polite"
+    aria-relevant="additions text"
+  >
+    {#each $toasts as toast (toast.id)}
+      <div
+        data-scope="toast"
+        data-part="root"
+        role={toast.type === 'error' ? 'alert' : 'status'}
+        class="pointer-events-auto card shadow-xl {PRESETS[toast.type] ??
+          'preset-filled-surface-950-50'}"
+        onpointerenter={() => toaster.pause(toast.id)}
+        onpointerleave={() => toaster.resume(toast.id, toast.duration)}
+        in:fly={{ y: 16, duration: 200 }}
+        out:fly={{ y: 8, duration: 150 }}
+      >
+        <div data-scope="toast" data-part="message">
+          <div data-scope="toast" data-part="title">{toast.title}</div>
+          {#if toast.description}
+            <div data-scope="toast" data-part="description">{toast.description}</div>
+          {/if}
+        </div>
+        <button
+          type="button"
+          data-scope="toast"
+          data-part="close-trigger"
+          aria-label={$_('button.close')}
+          onclick={() => toaster.dismiss(toast.id)}
+        >
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+    {/each}
+  </div>
+{/if}

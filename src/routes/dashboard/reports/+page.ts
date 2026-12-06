@@ -25,9 +25,14 @@ async function byIds<T>(
   ids: number[],
   query: (chunk: number[]) => PromiseLike<{ data: T[] | null; error: unknown }>
 ): Promise<T[]> {
-  const rows: T[] = [];
+  if (ids.length === 0) return [];
+  const chunks: number[][] = [];
   for (let i = 0; i < ids.length; i += ID_CHUNK) {
-    const { data, error } = await query(ids.slice(i, i + ID_CHUNK));
+    chunks.push(ids.slice(i, i + ID_CHUNK));
+  }
+  const results = await Promise.all(chunks.map((chunk) => query(chunk)));
+  const rows: T[] = [];
+  for (const { data, error } of results) {
     if (error) throw error;
     rows.push(...(data ?? []));
   }
@@ -117,21 +122,25 @@ export const load: PageLoad = async ({ parent, url }) => {
     // half-day column ("coachDay") comes along where the database has it,
     // and nothing breaks where it does not yet
     const eventIds = events.map((e) => e.id);
-    const eventLogs: ReportEventLog[] = [];
+    const eventChunks: number[][] = [];
     for (let i = 0; i < eventIds.length; i += ID_CHUNK) {
-      const chunk = eventIds.slice(i, i + ID_CHUNK);
-      eventLogs.push(
-        ...(await fetchAllRows<ReportEventLog>((a, b) =>
-          supabaseClient
-            .from('event_logs')
-            .select('*')
-            .in('eventId', chunk)
-            .order('id')
-            .range(a, b)
-            .returns<ReportEventLog[]>()
-        ))
-      );
+      eventChunks.push(eventIds.slice(i, i + ID_CHUNK));
     }
+    const eventLogs = (
+      await Promise.all(
+        eventChunks.map((chunk) =>
+          fetchAllRows<ReportEventLog>((a, b) =>
+            supabaseClient
+              .from('event_logs')
+              .select('*')
+              .in('eventId', chunk)
+              .order('id')
+              .range(a, b)
+              .returns<ReportEventLog[]>()
+          )
+        )
+      )
+    ).flat();
     const coachLogs = eventLogs.filter((l) => l.isCoach);
 
     const plannedIds = new Set((planned.data ?? []).map((p) => p.training_id));

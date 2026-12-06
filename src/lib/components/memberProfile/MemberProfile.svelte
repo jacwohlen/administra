@@ -11,7 +11,8 @@
   import MemberGrades from '#lib/components/MemberGrades.svelte';
   import MemberMedals from '#lib/components/MemberMedals.svelte';
   import { beltRingColor, highestGrade, medalTally } from '#lib/gradeUtils.ts';
-  import type { MemberAchievements, PastEvent, PrivateDetails } from '#lib/models.ts';
+  import type { Log, MemberAchievements, PastEvent, PrivateDetails } from '#lib/models.ts';
+  import type { CoachingEntry } from '#lib/eventUtils.ts';
   import { calculateAge } from '#lib/utils.ts';
   import MemberLogs from './MemberLogs.svelte';
 
@@ -33,6 +34,9 @@
     linkToTraining = true,
     achievements,
     editing = null,
+    initialActivityDates = null,
+    initialYearLogs = null,
+    initialYearCoaching = null,
     photoAction,
     children
   }: {
@@ -58,6 +62,10 @@
     achievements: MemberAchievements;
     /** Grades and medals become editable (staff with write access) */
     editing?: { events: PastEvent[]; onchanged: () => void } | null;
+    /** Pre-started promises from `+page.ts` to avoid post-mount waterfalls */
+    initialActivityDates?: Promise<string[]> | null;
+    initialYearLogs?: Promise<Log[]> | null;
+    initialYearCoaching?: Promise<CoachingEntry[]> | null;
     /** Controls placed on the avatar, e.g. the staff photo menu */
     photoAction?: Snippet;
     /** Extra sections before the achievements, e.g. the exam registration (club) */
@@ -136,7 +144,7 @@
 
       {#if showAttendance}
         <div class="mt-4 pt-4 border-t border-surface-200-800">
-          <ActivityOverview memberId={id} />
+          <ActivityOverview memberId={id} initialDates={initialActivityDates} />
         </div>
       {/if}
 
@@ -257,6 +265,11 @@
 
   <!-- Attendance -->
   {#if showAttendance}
-    <MemberLogs memberId={String(id)} {linkToTraining} />
+    <MemberLogs
+      memberId={String(id)}
+      {linkToTraining}
+      initialLogs={initialYearLogs}
+      initialCoaching={initialYearCoaching}
+    />
   {/if}
 </div>

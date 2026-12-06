@@ -7,7 +7,7 @@
   } from '@fortawesome/free-solid-svg-icons';
   import { goto } from '$app/navigation';
   import type { PageData } from './$types';
-  import { SegmentedControl } from '@skeletonlabs/skeleton-svelte';
+  import PillToggle from '#lib/components/PillToggle.svelte';
   import { _ } from 'svelte-i18n';
   import SummaryKPIs from './SummaryKPIs.svelte';
   import MonthlyTrend from './MonthlyTrend.svelte';
@@ -43,43 +43,47 @@
     <div class="flex items-center gap-2">
       {#if yearmode === 'YEAR'}
         <div class="flex items-center">
-          <button
+          <a
+            href="/dashboard/stats/{year - 1}"
             class="btn-icon preset-tonal-surface"
             aria-label="{$_('button.year')} -1"
-            onclick={() => goto(`/dashboard/stats/${year - 1}`)}
           >
             <Fa icon={faChevronLeft} />
-          </button>
+          </a>
           <span class="w-14 text-center font-semibold tabular-nums">{year}</span>
-          <button
-            class="btn-icon preset-tonal-surface"
-            aria-label="{$_('button.year')} +1"
-            disabled={year >= currentYear}
-            onclick={() => goto(`/dashboard/stats/${year + 1}`)}
-          >
-            <Fa icon={faChevronRight} />
-          </button>
+          {#if year >= currentYear}
+            <button
+              class="btn-icon preset-tonal-surface"
+              aria-label="{$_('button.year')} +1"
+              disabled
+            >
+              <Fa icon={faChevronRight} />
+            </button>
+          {:else}
+            <a
+              href="/dashboard/stats/{year + 1}"
+              class="btn-icon preset-tonal-surface"
+              aria-label="{$_('button.year')} +1"
+            >
+              <Fa icon={faChevronRight} />
+            </a>
+          {/if}
         </div>
       {/if}
-      <SegmentedControl
+      <PillToggle
         name="yearmode"
+        label={$_('page.dashboard.stats')}
         value={yearmode}
-        onValueChange={(e) => goto('/dashboard/stats/' + (e.value === 'ALL' ? 'ALL' : year))}
-      >
-        <SegmentedControl.Item value="YEAR">
-          <SegmentedControl.ItemHiddenInput />
-          <SegmentedControl.ItemText>{$_('button.year')}</SegmentedControl.ItemText>
-        </SegmentedControl.Item>
-        <SegmentedControl.Item value="ALL">
-          <SegmentedControl.ItemHiddenInput />
-          <SegmentedControl.ItemText>{$_('page.stats.all')}</SegmentedControl.ItemText>
-        </SegmentedControl.Item>
-        <SegmentedControl.Indicator />
-      </SegmentedControl>
+        options={[
+          { value: 'YEAR', label: $_('button.year') },
+          { value: 'ALL', label: $_('page.stats.all') }
+        ]}
+        onchange={(v) => goto('/dashboard/stats/' + (v === 'ALL' ? 'ALL' : year))}
+      />
     </div>
   </div>
 
-  <SummaryKPIs {year} {yearmode} />
+  <SummaryKPIs {year} {yearmode} initialSummary={data.summary} />
 
   <StatsSection title={$_('page.stats.monthlyTrend')}>
     <MonthlyTrend {yearmode} {year} />

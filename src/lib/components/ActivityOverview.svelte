@@ -10,12 +10,21 @@
    * of the last 12 months (the newest weeks stay visible when space is
    * tight) and a few quiet figures.
    */
-  let { memberId }: { memberId: number | string } = $props();
+  let {
+    memberId,
+    initialDates = null
+  }: { memberId: number | string; initialDates?: Promise<string[]> | null } = $props();
 
   const WEEKS = 53;
   let activity = $state<ActivitySummary | null>(null);
 
-  async function load(id: number | string) {
+  async function load(id: number | string, preloaded: Promise<string[]> | null) {
+    if (preloaded) {
+      const dates = await preloaded;
+      if (id !== memberId) return;
+      activity = buildActivity(dates);
+      return;
+    }
     const { data } = await supabaseClient
       .from('logs')
       .select('date')
@@ -28,7 +37,7 @@
 
   $effect(() => {
     activity = null;
-    load(memberId);
+    load(memberId, initialDates);
   });
 
   // Empty grid while loading, so the layout does not jump

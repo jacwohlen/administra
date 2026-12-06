@@ -272,7 +272,7 @@ describe('training plan table', () => {
     expect(upsert).toHaveBeenCalledTimes(1);
     expect(upsert.mock.calls[0][1]).toMatchObject({ date: '2027-01-04', topic: 'Ukemi' });
     await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(1));
-    const apply = screen.getByRole('button', { name: '2 Termine einteilen' });
+    const apply = await screen.findByRole('button', { name: '2 Termine einteilen' });
     expect(apply).toBeDisabled();
 
     await rerender({ data: pageData([ukemi]) } as never);
@@ -291,7 +291,7 @@ describe('training plan table', () => {
     const reloaded = slowReload();
     await fireEvent.input(topicOf(MO_04), { target: { value: 'Ukemi' } });
     await fireEvent.click(chip('Rotation'));
-    await fireEvent.click(chip('Abbrechen'));
+    await fireEvent.click(await screen.findByRole('button', { name: 'Abbrechen' }));
     await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(1));
 
     // It has the plan from before the save, so it would write that back
@@ -314,8 +314,8 @@ describe('who plans which training', () => {
     screen.queryAllByRole('checkbox', { name: /^Termin auswählen: / }).map((b) => b.ariaLabel);
   const settings = () => screen.queryByRole('link', { name: 'Trainings & Ferien' });
   const hint = () => screen.queryByText(/Als Haupttrainer planst du/);
-  const rotationTrainings = () =>
-    within(screen.getByRole('combobox', { name: 'Training' }))
+  const rotationTrainings = async () =>
+    within(await screen.findByRole('combobox', { name: 'Training' }))
       .getAllByRole('option')
       .map((o) => o.textContent?.replace(/\s+/g, ' ').trim());
 
@@ -339,13 +339,15 @@ describe('who plans which training', () => {
     await fireEvent.click(screen.getByRole('checkbox', { name: /Techniktraining 2027-01-01/ }));
     await fireEvent.click(screen.getByRole('checkbox', { name: /Techniktraining 2027-01-08/ }));
     await fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
-    expect(screen.getByRole('heading', { name: '2 Termine bearbeiten' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: '2 Termine bearbeiten' })
+    ).toBeInTheDocument();
   });
 
   it('offers a main trainer the rotation for their own trainings only', async () => {
     renderPage(mainTrainer);
     await fireEvent.click(chip('Rotation'));
-    expect(rotationTrainings()).toEqual(['Fr 20:00 · Judo Techniktraining']);
+    expect(await rotationTrainings()).toEqual(['Fr 20:00 · Judo Techniktraining']);
 
     await fireEvent.click(screen.getByRole('button', { name: '2 Termine einteilen' }));
     await waitFor(() => expect(upsert).toHaveBeenCalledTimes(1));
@@ -379,7 +381,7 @@ describe('who plans which training', () => {
     expect(settings()).toBeInTheDocument();
     expect(hint()).not.toBeInTheDocument();
     await fireEvent.click(chip('Rotation'));
-    expect(rotationTrainings()).toEqual([
+    expect(await rotationTrainings()).toEqual([
       'Mo 20:00 · Judo Kampftraining',
       'Fr 20:00 · Judo Techniktraining',
       'Fr 17:30 · Judo Kinder'

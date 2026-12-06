@@ -12,6 +12,7 @@
 
 <script lang="ts">
   import { supabaseClient } from '#lib/supabase.ts';
+  import { invalidateQueryCache } from '#lib/queryCache.ts';
   import { clubConfig } from '#lib/clubConfig.ts';
   import { _ } from 'svelte-i18n';
   import Fa from 'svelte-fa';
@@ -93,6 +94,7 @@
       error = $_('page.exams.form.saveError');
       return;
     }
+    invalidateQueryCache('exams:');
     onsaved(data.id);
   }
 </script>

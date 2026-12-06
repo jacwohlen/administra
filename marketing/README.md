@@ -71,7 +71,7 @@ The project already exists: **azumus-marketing** in the team
 form detection on. What is left:
 
 1. Project configuration → Build & deploy → **Link repository** → GitHub →
-   `jacwohlen/administra`.
+   `jacwohlen/azumus`.
 2. **Base directory: `marketing`**. Build command and publish directory
    come from [`marketing/netlify.toml`](netlify.toml) (`node
 check-placeholders.mjs`, `public`). **Production branch: `main`**.

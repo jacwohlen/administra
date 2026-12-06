@@ -1,6 +1,13 @@
 <script lang="ts">
-  let { year, yearmode }: { year: number; yearmode: 'YEAR' | 'ALL' } = $props();
+  import type { StatsSummary } from './+page';
 
+  let {
+    year,
+    yearmode,
+    initialSummary = undefined
+  }: { year: number; yearmode: 'YEAR' | 'ALL'; initialSummary?: StatsSummary | null } = $props();
+
+  import { cachedQuery } from '#lib/queryCache.ts';
   import { supabaseClient } from '#lib/supabase.ts';
   import { _, locale } from 'svelte-i18n';
   import Fa from 'svelte-fa';
@@ -12,28 +19,32 @@
     faMedal
   } from '@fortawesome/free-solid-svg-icons';
 
-  interface StatsSummary {
-    total_training_sessions: number;
-    total_unique_participants: number;
-    total_events: number;
-    avg_attendance_per_training: number | null;
-    avg_attendance_per_event: number | null;
-  }
-
-  let summary = $state<StatsSummary | null>(null);
+  // svelte-ignore state_referenced_locally
+  let summary = $state<StatsSummary | null>(initialSummary ?? null);
 
   async function loadSummary(mode: 'YEAR' | 'ALL', y: number) {
     const yearParam = mode === 'ALL' ? '' : y.toString();
-    const { data } = await supabaseClient
-      .rpc('get_stats_summary', { year_param: yearParam })
-      .returns<StatsSummary>()
-      .single();
+    const data = await cachedQuery(
+      `stats:summary:${yearParam}`,
+      async () => {
+        const res = await supabaseClient
+          .rpc('get_stats_summary', { year_param: yearParam })
+          .returns<StatsSummary>()
+          .single();
+        return (res.data ?? null) as StatsSummary | null;
+      },
+      60_000
+    );
     // Ignore a slow answer for a period that is no longer shown
     if (mode !== yearmode || y !== year) return;
-    summary = data ?? null;
+    summary = data;
   }
 
   $effect(() => {
+    if (initialSummary !== undefined) {
+      summary = initialSummary;
+      return;
+    }
     summary = null;
     loadSummary(yearmode, year);
   });

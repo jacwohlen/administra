@@ -10,15 +10,12 @@
   import { _ } from 'svelte-i18n';
   import dayjs from 'dayjs';
 
-  let { trainingId }: { trainingId: string } = $props();
+  import type { LogSummary } from './+page';
 
-  interface LogSummary {
-    trainingId: number;
-    date: string;
-    count: number;
-    totalTrainerCount: number;
-    hasLessonPlan: boolean;
-  }
+  let {
+    trainingId,
+    initialLogs = null
+  }: { trainingId: string; initialLogs?: LogSummary[] | null } = $props();
 
   function formatDate(date: string) {
     return dayjs(date).format('DD.MM.YYYY');
@@ -29,6 +26,7 @@
   }
 
   async function getLogs() {
+    if (initialLogs !== null) return initialLogs;
     const { error, data } = await supabaseClient
       .from('view_logs_summary')
       .select(`trainingId, date, count, totalTrainerCount, hasLessonPlan`)

@@ -40,12 +40,8 @@
   } from '#lib/trainingPlanUtils.ts';
   import type { TrainingPlanBreak } from '#lib/models.ts';
   import { eventEnd, formatEventDates } from '#lib/eventUtils.ts';
-  import SessionDialog from './SessionDialog.svelte';
   import PlanGrid from './PlanGrid.svelte';
-  import RotationDialog from './RotationDialog.svelte';
-  import CalendarFeedDialog from './CalendarFeedDialog.svelte';
   import NotifyBanner from './NotifyBanner.svelte';
-  import NotifyDialog from './NotifyDialog.svelte';
   import { loadNotifyMode, type MailMode } from '#lib/trainingPlanMailClient.ts';
   import {
     acceptedOnRow,
@@ -53,7 +49,6 @@
     openRequestsBySlot,
     requestOnRow
   } from '#lib/trainingPlanRequests.ts';
-  import RequestDialog from './RequestDialog.svelte';
   import RequestBanner from './RequestBanner.svelte';
   import type { PageData } from './$types';
 
@@ -737,55 +732,65 @@
 {/if}
 
 {#if dialogRows}
-  <SessionDialog
-    rows={dialogRows}
-    members={data.members}
-    {topics}
-    onclose={() => (dialogRows = null)}
-    onsaved={saved}
-  />
+  {#await import('./SessionDialog.svelte') then { default: SessionDialog }}
+    <SessionDialog
+      rows={dialogRows}
+      members={data.members}
+      {topics}
+      onclose={() => (dialogRows = null)}
+      onsaved={saved}
+    />
+  {/await}
 {/if}
 
 {#if requestRow}
-  <RequestDialog
-    row={requestRow}
-    {rows}
-    members={data.members}
-    {bySlot}
-    {today}
-    onclose={() => (requestRow = null)}
-    onsaved={saved}
-  />
+  {#await import('./RequestDialog.svelte') then { default: RequestDialog }}
+    <RequestDialog
+      row={requestRow}
+      {rows}
+      members={data.members}
+      {bySlot}
+      {today}
+      onclose={() => (requestRow = null)}
+      onsaved={saved}
+    />
+  {/await}
 {/if}
 
 {#if rotationOpen}
-  <RotationDialog
-    trainings={ownTrainings}
-    {rows}
-    members={data.members}
-    {topics}
-    from={data.from}
-    to={data.to}
-    waiting={reloads > 0}
-    onclose={() => (rotationOpen = false)}
-    onsaved={saved}
-  />
+  {#await import('./RotationDialog.svelte') then { default: RotationDialog }}
+    <RotationDialog
+      trainings={ownTrainings}
+      {rows}
+      members={data.members}
+      {topics}
+      from={data.from}
+      to={data.to}
+      waiting={reloads > 0}
+      onclose={() => (rotationOpen = false)}
+      onsaved={saved}
+    />
+  {/await}
 {/if}
 
 {#if calendarOpen}
-  <CalendarFeedDialog onclose={() => (calendarOpen = false)} />
+  {#await import('./CalendarFeedDialog.svelte') then { default: CalendarFeedDialog }}
+    <CalendarFeedDialog onclose={() => (calendarOpen = false)} />
+  {/await}
 {/if}
 
 {#if notifyOpen}
-  <NotifyDialog
-    mode={notifyMode}
-    scope={notifyScope}
-    senderName={data.userProfile?.full_name?.trim() || data.session?.user?.email || ''}
-    senderEmail={data.session?.user?.email ?? null}
-    waiting={reloads > 0}
-    onclose={() => {
-      notifyOpen = false;
-      notifyVersion++;
-    }}
-  />
+  {#await import('./NotifyDialog.svelte') then { default: NotifyDialog }}
+    <NotifyDialog
+      mode={notifyMode}
+      scope={notifyScope}
+      senderName={data.userProfile?.full_name?.trim() || data.session?.user?.email || ''}
+      senderEmail={data.session?.user?.email ?? null}
+      waiting={reloads > 0}
+      onclose={() => {
+        notifyOpen = false;
+        notifyVersion++;
+      }}
+    />
+  {/await}
 {/if}

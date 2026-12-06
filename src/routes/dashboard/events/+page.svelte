@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { refreshAll } from '$app/navigation';
+  import { invalidateQueryCache } from '#lib/queryCache.ts';
   import type { PageData } from './$types';
   import Fa from 'svelte-fa';
   import {
@@ -14,8 +15,6 @@
   import type { Event } from '#lib/models.ts';
   import { eventPhase, formatEventDates, type EventPhase } from '#lib/eventUtils.ts';
   import CreateButton from '#lib/components/assistant/CreateButton.svelte';
-  import AssistantDialog from '#lib/components/assistant/AssistantDialog.svelte';
-  import EventsReview from '#lib/components/assistant/EventsReview.svelte';
   import { takeAssistantRequest } from '#lib/assistant/autoOpen.ts';
   import { loadAssistantStatus } from '#lib/assistant/client.ts';
 
@@ -37,6 +36,8 @@
     assistantSavedSome = false;
     // Closed first, so the review does not show the new events as duplicates of themselves
     showAssistant = false;
+    invalidateQueryCache('events:');
+    invalidateQueryCache('dashboard:day:');
     await refreshAll();
   }
 
@@ -44,6 +45,8 @@
     showAssistant = false;
     if (!assistantSavedSome) return;
     assistantSavedSome = false;
+    invalidateQueryCache('events:');
+    invalidateQueryCache('dashboard:day:');
     refreshAll().catch((err) =>
       console.error('Error reloading the events after the assistant:', err)
     );
@@ -51,25 +54,22 @@
 
   const today = dayjs().format('YYYY-MM-DD');
 
-  // Filter events based on search term - make it reactive
-  let filteredEvents = $derived(
-    data.events.filter((event) => {
-      if (!searchTerm.trim()) return true;
-
-      const search = searchTerm.toLowerCase().trim();
-      const title = event.title?.toLowerCase() || '';
-      const description = event.description?.toLowerCase() || '';
-      const section = event.section?.toLowerCase() || '';
-      const location = event.location?.toLowerCase() || '';
-
-      return (
-        title.includes(search) ||
-        description.includes(search) ||
-        section.includes(search) ||
-        location.includes(search)
-      );
-    })
+  // Precompute lowercased search text once per events load for 60fps filtering
+  let indexedEvents = $derived(
+    data.events.map((event) => ({
+      event,
+      search: [event.title, event.description, event.section, event.location]
+        .filter(Boolean)
+        .join('\n')
+        .toLowerCase()
+    }))
   );
+
+  let filteredEvents = $derived.by(() => {
+    const search = searchTerm.toLowerCase().trim();
+    if (!search) return data.events;
+    return indexedEvents.filter((item) => item.search.includes(search)).map((item) => item.event);
+  });
 
   // Today (also a multi-day event under way), upcoming, past once its last day is over
   let byPhase = $derived.by(() => {
@@ -132,18 +132,20 @@
 </div>
 
 {#if showAssistant && data.canWrite}
-  <AssistantDialog kind="events" onclose={closeAssistant}>
-    {#snippet review(proposal, back)}
-      <EventsReview
-        {proposal}
-        known={data.events}
-        onback={back}
-        oncancel={closeAssistant}
-        onapplied={assistantApplied}
-        onpartial={() => (assistantSavedSome = true)}
-      />
-    {/snippet}
-  </AssistantDialog>
+  {#await Promise.all( [import('#lib/components/assistant/AssistantDialog.svelte'), import('#lib/components/assistant/EventsReview.svelte')] ) then [{ default: AssistantDialog }, { default: EventsReview }]}
+    <AssistantDialog kind="events" onclose={closeAssistant}>
+      {#snippet review(proposal, back)}
+        <EventsReview
+          {proposal}
+          known={data.events}
+          onback={back}
+          oncancel={closeAssistant}
+          onapplied={assistantApplied}
+          onpartial={() => (assistantSavedSome = true)}
+        />
+      {/snippet}
+    </AssistantDialog>
+  {/await}
 {/if}
 
 <!-- Search Input -->
@@ -166,7 +168,7 @@
       {#if byPhase[phase].length > 0}
         <section>
           <h3>{$_(`page.events.${phase}`)}</h3>
-          <ul class="flex flex-col gap-2">
+          <ul class="flex flex-col gap-2 list-virtualized">
             {#each byPhase[phase] as event (event.id)}
               {@render eventItem(event)}
             {/each}

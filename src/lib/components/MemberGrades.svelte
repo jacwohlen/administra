@@ -2,14 +2,13 @@
   import { onMount } from 'svelte';
   import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
   import CreateButton from '#lib/components/assistant/CreateButton.svelte';
-  import AssistantDialog from '#lib/components/assistant/AssistantDialog.svelte';
-  import GradesReview from '#lib/components/assistant/GradesReview.svelte';
   import { takeAssistantRequest } from '#lib/assistant/autoOpen.ts';
   import { loadAssistantStatus } from '#lib/assistant/client.ts';
   import { modalDialog } from '#lib/modalDialog.ts';
   import type { GradeDefinition, MemberCurrentGrade, MemberGrade } from '#lib/models.ts';
   import { gradesBySection } from '#lib/gradeUtils.ts';
   import { supabaseClient } from '#lib/supabase.ts';
+  import { invalidateQueryCache } from '#lib/queryCache.ts';
   import { toaster } from '#lib/toast.ts';
   import BeltStrip from './BeltStrip.svelte';
   import Fa from 'svelte-fa';
@@ -95,6 +94,7 @@
       toaster.error({ title: $_('grades.saveError') });
       return;
     }
+    invalidateQueryCache('club:currentGrades');
     toaster.success({ title: $_('grades.saveSuccess') });
     showAdd = false;
     onchanged?.();
@@ -108,6 +108,7 @@
       toaster.error({ title: $_('grades.deleteError') });
       return;
     }
+    invalidateQueryCache('club:currentGrades');
     toaster.success({ title: $_('grades.deleteSuccess') });
     onchanged?.();
   }
@@ -117,6 +118,7 @@
     assistantHistory = null;
     if (assistantSaved) {
       assistantSaved = false;
+      invalidateQueryCache('club:currentGrades');
       onchanged?.();
     }
   }
@@ -270,29 +272,31 @@
 
 {#if showAssistant && member && !readonly}
   {@const person = member}
-  <AssistantDialog kind="grades" context={{ memberId }} onclose={closeAssistant}>
-    {#snippet review(proposal, back)}
-      <GradesReview
-        {proposal}
-        {memberId}
-        member={person}
-        {definitions}
-        {current}
-        history={assistantHistory ?? history}
-        onback={back}
-        oncancel={closeAssistant}
-        onapplied={() => {
-          assistantSaved = true;
-          closeAssistant();
-        }}
-        onpartial={(reloaded) => {
-          // The review stays open; a new reading compares against these
-          assistantHistory = reloaded;
-          assistantSaved = true;
-        }}
-      />
-    {/snippet}
-  </AssistantDialog>
+  {#await Promise.all( [import('#lib/components/assistant/AssistantDialog.svelte'), import('#lib/components/assistant/GradesReview.svelte')] ) then [{ default: AssistantDialog }, { default: GradesReview }]}
+    <AssistantDialog kind="grades" context={{ memberId }} onclose={closeAssistant}>
+      {#snippet review(proposal, back)}
+        <GradesReview
+          {proposal}
+          {memberId}
+          member={person}
+          {definitions}
+          {current}
+          history={assistantHistory ?? history}
+          onback={back}
+          oncancel={closeAssistant}
+          onapplied={() => {
+            assistantSaved = true;
+            closeAssistant();
+          }}
+          onpartial={(reloaded) => {
+            // The review stays open; a new reading compares against these
+            assistantHistory = reloaded;
+            assistantSaved = true;
+          }}
+        />
+      {/snippet}
+    </AssistantDialog>
+  {/await}
 {/if}
 
 {#if confirmDeleteId !== null}

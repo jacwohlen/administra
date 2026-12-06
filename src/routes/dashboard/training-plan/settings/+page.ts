@@ -2,7 +2,7 @@ import { redirect, error as err } from '@sveltejs/kit';
 import { supabaseClient } from '#lib/supabase.ts';
 import { compareTrainings } from '#lib/trainingUtils.ts';
 import type { Training, TrainingPlanBreak } from '#lib/models.ts';
-import { loadPlanMembers } from '../members';
+import { loadPlanMembers, prefetchPlanMemberInputs } from '../members';
 import type { PageLoad } from './$types';
 
 // Which trainings are planned, the holidays and the import: the TK
@@ -12,6 +12,9 @@ export const load: PageLoad = async ({ parent, depends }) => {
     redirect(303, '/dashboard/training-plan');
   }
   depends('training-plan:settings');
+
+  const memberInputs =
+    typeof prefetchPlanMemberInputs === 'function' ? prefetchPlanMemberInputs() : undefined;
 
   const [trainings, planned, breaks] = await Promise.all([
     supabaseClient
@@ -41,7 +44,7 @@ export const load: PageLoad = async ({ parent, depends }) => {
 
   let members;
   try {
-    members = await loadPlanMembers(plannedTrainings);
+    members = await loadPlanMembers(plannedTrainings, [], memberInputs);
   } catch (e) {
     throw err(500, (e as Error).message);
   }
