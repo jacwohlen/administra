@@ -1,14 +1,19 @@
 import type { PageLoad } from './$types';
 import { error as err } from '@sveltejs/kit';
+import dayjs from 'dayjs';
 import type {
   Member,
   Badge,
   BadgeProgress,
+  CoachDay,
+  Log,
   MemberCurrentGrade,
   MemberGrade,
   MemberMedal,
   PastEvent
 } from '#lib/models.ts';
+import { activityStart } from '#lib/activityUtils.ts';
+import { endsOnOrAfter, type CoachingEntry } from '#lib/eventUtils.ts';
 import { supabaseClient } from '#lib/supabase.ts';
 import { getBadgeDefinitions, getGradeDefinitions } from '#lib/referenceData.ts';
 
@@ -16,6 +21,56 @@ export const load = (async ({ params, depends }) => {
   // Register a dependency on this key, so we can invalidate it after edits
   depends(`app:member:${params.memberId}`);
   const memberId = parseInt(params.memberId);
+  const year = new Date().getFullYear();
+  const yearFrom = `${year}-01-01`;
+  const yearTo = `${year}-12-31`;
+
+  // Start the below-the-fold attendance queries right away alongside the hero
+  // data, without awaiting them here so they never delay page render while
+  // eliminating the post-mount 2-stage waterfall.
+  const activityDates: Promise<string[]> = Promise.resolve(
+    supabaseClient
+      .from('logs')
+      .select('date')
+      .eq('memberId', memberId)
+      .gte('date', activityStart(dayjs(), 53).format('YYYY-MM-DD'))
+  )
+    .then(({ data }) => ((data ?? []) as { date: string }[]).map((l) => l.date))
+    .catch(() => []);
+
+  const yearLogs: Promise<Log[]> = Promise.resolve(
+    supabaseClient
+      .from('logs')
+      .select('date, trainingId ( id, title, section, weekday ), trainerRole')
+      .eq('memberId', memberId)
+      .gte('date', yearFrom)
+      .lte('date', yearTo)
+      .order('date', { ascending: false })
+      .returns<Log[]>()
+  ).then(({ data, error }) => {
+    if (error) throw err(404, error.message);
+    return data ?? [];
+  });
+
+  const yearCoaching: Promise<CoachingEntry[]> = Promise.resolve(
+    supabaseClient
+      .from('event_logs')
+      .select('coachDay, events:eventId!inner ( date, date_to )')
+      .eq('memberId', memberId)
+      .eq('isCoach', true)
+      .lte('events.date', yearTo)
+      .or(endsOnOrAfter(yearFrom), { referencedTable: 'events' })
+      .returns<{ coachDay: CoachDay; events: { date: string; date_to: string | null } }[]>()
+  ).then(({ data, error }) => {
+    if (error) throw err(404, error.message);
+    return (data ?? []).map((row) => ({ coachDay: row.coachDay, event: row.events }));
+  });
+
+  // Suppress unhandled rejections if the user navigates away before streamed
+  // promises settle or if memberResult throws 404 below.
+  activityDates.catch(() => {});
+  yearLogs.catch(() => {});
+  yearCoaching.catch(() => {});
 
   // Start all memberId-scoped queries in parallel with the member row itself
   // (no two-stage waterfall). The 512px Storage photo upgrades asynchronously
@@ -77,6 +132,9 @@ export const load = (async ({ params, depends }) => {
     medals: list<MemberMedal>(medalResult),
     gradeDefinitions,
     pastEvents: [] as PastEvent[],
-    managedBy: list<{ connection: string }>(linkResult)[0]?.connection ?? null
+    managedBy: list<{ connection: string }>(linkResult)[0]?.connection ?? null,
+    activityDates,
+    yearLogs,
+    yearCoaching
   };
 }) satisfies PageLoad;

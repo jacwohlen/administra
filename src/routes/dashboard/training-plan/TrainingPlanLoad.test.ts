@@ -28,7 +28,10 @@ vi.mock('#lib/supabase.ts', () => {
     }
   };
 });
-vi.mock('./members', () => ({ loadPlanMembers: vi.fn(async () => []) }));
+vi.mock('./members', () => ({
+  loadPlanMembers: vi.fn(async () => []),
+  prefetchPlanMemberInputs: vi.fn(() => undefined)
+}));
 
 import { load } from './+page';
 

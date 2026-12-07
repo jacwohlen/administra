@@ -69,7 +69,7 @@ describe('parseOperatorEnv', () => {
 
   it('defaults the repo and release branch', () => {
     const op = parseOperatorEnv(operatorEnv);
-    expect(op.repo).toBe('jacwohlen/administra');
+    expect(op.repo).toBe('jacwohlen/azumus');
     expect(op.releaseBranch).toBe('clubs');
     expect(op.netlifyInstallationId).toBe(123);
   });
@@ -85,7 +85,7 @@ describe('authConfig', () => {
     expect(config.site_url).toBe('https://judo-muster.example.ch');
     expect(config.uri_allow_list).toBe('https://judo-muster.example.ch');
     expect(config.mailer_templates_magic_link_content).toBe('<p/>');
-    expect(config.smtp_sender_name).toBe('Judo Club Muster (Alleda)');
+    expect(config.smtp_sender_name).toBe('Judo Club Muster (Azumus)');
   });
 });
 

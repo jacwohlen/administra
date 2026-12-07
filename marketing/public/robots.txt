@@ -3,4 +3,4 @@ Allow: /
 Disallow: /danke/
 Disallow: /en/thanks/
 
-Sitemap: https://alleda.ch/sitemap.xml
+Sitemap: https://azumus.ch/sitemap.xml

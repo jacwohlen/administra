@@ -1,5 +1,5 @@
 /**
- * Alleda's API for other systems (docs/API.md): the answers of /api/v1/,
+ * Azumus's API for other systems (docs/API.md): the answers of /api/v1/,
  * built from what the database functions return for an API key.
  *
  * Client-safe (no SvelteKit or Supabase imports), so the API key section of
@@ -172,7 +172,7 @@ function time(value: string | null | undefined): string | null {
 export interface ApiTraining {
   id: number;
   title: string;
-  /** English weekday, as in Alleda: Monday … Sunday */
+  /** English weekday, as in Azumus: Monday … Sunday */
   weekday: string;
   /** Local time (Europe/Zurich), HH:MM; null when the training has none */
   start: string | null;
@@ -367,7 +367,7 @@ export interface ApiEvent {
 }
 
 export interface ApiParticipant {
-  /** The member's id in Alleda (the Webling id for members from Webling) */
+  /** The member's id in Azumus (the Webling id for members from Webling) */
   memberId: number;
   firstname: string;
   lastname: string;
@@ -487,7 +487,7 @@ export interface ApiActivityReportData {
 }
 
 export interface ApiPerson {
-  /** The member's id in Alleda (the Webling id for members from Webling) */
+  /** The member's id in Azumus (the Webling id for members from Webling) */
   memberId: number;
   firstname: string;
   lastname: string;

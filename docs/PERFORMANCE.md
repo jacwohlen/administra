@@ -1,6 +1,6 @@
 # Performance
 
-How fast Alleda loads, how to measure it, and the rules that keep it fast.
+How fast Azumus loads, how to measure it, and the rules that keep it fast.
 Netlify's functions and the Supabase database both run in Frankfurt.
 
 ## Measuring
@@ -25,7 +25,7 @@ JavaScript downloaded, and the Supabase requests (count, and the time from
 the first to the last answer).
 
 ```sh
-npm run perf:measure                                  # demo.alleda.ch, as trainer
+npm run perf:measure                                  # demo.azumus.ch, as trainer
 npm run perf:measure -- --role admin --runs 7 --mobile
 npm run perf:measure -- --base-url http://localhost:4173 --pages /dashboard,/dashboard/members
 npm run perf:measure -- --json > before.json
@@ -65,26 +65,38 @@ and most frequent statements).
    browser gets the root layout's server data (`__data.json`), and only
    then do SvelteKit's universal loads run; a layout or page that awaits
    `parent()` waits for all layouts above it. So:
-   - `src/hooks.client.ts` starts the club settings (`loadAppSettings()`)
-     and, for a session on the dashboard, the integration configuration as
-     the app boots; the layouts await the same requests (both loaders share
-     an in-flight request).
+   - `+layout.server.ts` fetches `app_settings` alongside `user_profiles`,
+     and `dashboard/+layout.server.ts` fetches `integration_connections`,
+     `integration_member_groups`, `assistantConfigured`, and the admin's
+     avatar badges (pending accounts, integrations warning dot) in parallel
+     with `parent()`. They arrive embedded in the initial HTML instead of
+     costing 4 browser round trips + CORS preflights after JS boots, and
+     `+layout.ts` / `dashboard/+layout.ts` hydrate them synchronously before
+     any child page load runs.
    - Page loads ask what they can before `await parent()`: start the
      queries that need only `params` together with `parent()` in one
      `Promise.all` (see `exams/[examId]/+page.ts`, `sheet`, `print`,
-     `events/[eventId]/+page.ts`), never one after the other.
-   - What a layout only needs the account for can come with
-     `__data.json` itself: the admin's badges on the avatar (pending
-     accounts, the integrations' warning dot) are asked in
-     `dashboard/+layout.server.ts`, a few milliseconds from Netlify to
-     Supabase, instead of one round trip after `parent()` in the browser.
+     `events/[eventId]/+page.ts`, `training-plan/+page.ts`,
+     `club/memberProfile.ts`), never one after the other.
    - A query waits only for what it needs: the check-in page starts its
-     queries at once and only the streak waits for the settings (its
-     length); `/club` reuses the member row it already has.
+     queries at once (`training_plan_trainings` lives in
+     `[trainingId]/+layout.ts`, so week switches never re-query it);
+     `/club` reuses the member row it already has and upgrades the 512px
+     Storage avatar asynchronously after render.
    - Data for the first view belongs in `+page.ts`, not in the component
      (`onMount` or top-level calls): a component asks only once all loads
-     are done and it is shown. The dashboard's day (`dashboard/+page.ts`,
-     `dayOverview.ts`) is the example.
+     are done and it is shown. The dashboard's day and recent achievements
+     (`dashboard/+page.ts`, `dayOverview.ts`), training session log list
+     (`trainings/[trainingId]/+page.ts`), and stats KPIs
+     (`stats/[[year]]/+page.ts`) all start in `+page.ts`; below-the-fold
+     member attendance (`members/[memberId]/+page.ts`) starts at T=0 as
+     non-blocking streamed promises.
+   - Read-heavy lists and club-wide lookup RPCs (`src/lib/queryCache.ts`,
+     `src/lib/sharedLookups.ts`) use a short browser-only TTL cache (30–60 s)
+     with in-flight deduplication and targeted invalidation on writes (and
+     full clear on auth change), making repeat tab switches, day switching,
+     and check-in week navigation instant. Main nav tab chunks also prewarm
+     during browser idle time (`preloadCode()`).
 
    Measured on the demo (15 cold loads each, 31.10.2026): the dashboard
    showed its content after 1.46 s, now after 0.80 s; members, events and
@@ -108,9 +120,17 @@ and most frequent statements).
    visit). Set the language with `setAppLocale()`, not `locale.set()`. Both
    files have the same keys (`i18n.test.ts`), so nothing is ever missing.
 
-4. **Heavy libraries are loaded where they are used.** The statistics
-   charts (Carbon, d3, about 150 KB gzip) are a dynamic import of the
-   statistics page; keep big dependencies out of layouts and shared modules.
+4. **Heavy libraries and secondary UI are loaded only where used.** The
+   statistics charts (Carbon, d3, about 150 KB gzip) are a dynamic import
+   preloaded in `stats/[[year]]/+page.ts`; modals and secondary tabs
+   (`AssistantDialog` + reviews, `LessonPlan`, `MemberForm`,
+   `MergeMemberDialog`, and training-plan dialogs) load dynamically on open;
+   `AppToaster` and `PillToggle` use native Svelte 5 instead of
+   `@skeletonlabs/skeleton-svelte` (saving ~10 KB gzip on every dashboard
+   and club route); and `splitFontAwesomeIcons()` in `vite.config.js` splits
+   FontAwesome icon imports per route with a small `icons-common` chunk so
+   routes do not download all 110+ icons. Keep big dependencies out of
+   layouts and shared modules.
 
 5. **The connection to Supabase opens early.** `app.html` has a
    `%supabase.preconnect%` placeholder that `hooks.server.ts` fills with

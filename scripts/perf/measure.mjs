@@ -4,7 +4,7 @@
 // the page is quiet (data loaded), JavaScript downloaded and the requests to
 // Supabase. Median of several runs.
 //
-//   npm run perf:measure                              # demo.alleda.ch as trainer
+//   npm run perf:measure                              # demo.azumus.ch as trainer
 //   npm run perf:measure -- --role admin --runs 7
 //   npm run perf:measure -- --base-url http://localhost:4173 --pages /,/dashboard
 //   npm run perf:measure -- --base-url https://admin.jacwohlen.ch \
@@ -24,7 +24,7 @@ import { median } from './stats.js';
 
 const { values: flags } = parseArgs({
   options: {
-    'base-url': { type: 'string', default: 'https://demo.alleda.ch' },
+    'base-url': { type: 'string', default: 'https://demo.azumus.ch' },
     pages: {
       type: 'string',
       default:

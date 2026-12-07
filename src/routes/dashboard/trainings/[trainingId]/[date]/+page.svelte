@@ -24,15 +24,13 @@
   import { goto, refreshAll, preloadData } from '$app/navigation';
   import CheckinSearch from '#lib/components/CheckinSearch.svelte';
   import { supabaseClient } from '#lib/supabase.ts';
+  import { invalidateQueryCache } from '#lib/queryCache.ts';
   import { toaster } from '#lib/toast.ts';
   import { _ } from 'svelte-i18n';
   import { flip } from 'svelte/animate';
   import { quintInOut } from 'svelte/easing';
-  import LessonPlan from './LessonPlan.svelte';
   import { isCancelled } from '#lib/trainingPlanUtils.ts';
   import AssistantButton from '#lib/components/assistant/AssistantButton.svelte';
-  import AssistantDialog from '#lib/components/assistant/AssistantDialog.svelte';
-  import AttendanceReview from '#lib/components/assistant/AttendanceReview.svelte';
   import { isAssistantRequested, takeAssistantRequest } from '#lib/assistant/autoOpen.ts';
 
   let { data }: { data: PageData } = $props();
@@ -140,9 +138,12 @@
       return;
     }
     confirmed.set(member.id, { isPresent: checked, trainerRole });
+    invalidateQueryCache('stats:');
 
     const fresh = Array.isArray(rows) ? (rows as Badge[]) : [];
     if (fresh.length > 0) {
+      invalidateQueryCache('club:topBadges');
+      invalidateQueryCache('dashboard:achievements:');
       celebrationMemberName = `${member.firstname} ${member.lastname}`;
       celebrationBadges = fresh;
     }
@@ -493,35 +494,39 @@
     </ul>
   </CheckinSearch>
 {:else}
-  <LessonPlan
-    trainingId={data.trainingId}
-    date={data.date}
-    readonly={!data.canWrite}
-    autoOpen={lessonPlanAutoOpen}
-    onautoopened={() => (lessonPlanAutoOpen = false)}
-  />
+  {#await import('./LessonPlan.svelte') then { default: LessonPlan }}
+    <LessonPlan
+      trainingId={data.trainingId}
+      date={data.date}
+      readonly={!data.canWrite}
+      autoOpen={lessonPlanAutoOpen}
+      onautoopened={() => (lessonPlanAutoOpen = false)}
+    />
+  {/await}
 {/if}
 
 <BadgeCelebration badges={celebrationBadges} memberName={celebrationMemberName} />
 
 {#if showAssistant && data.canWrite && assistantTraining}
   {@const training = assistantTraining}
-  <AssistantDialog
-    kind="attendance"
-    context={{ trainingId: training.id, date: data.date }}
-    onclose={closeAssistant}
-  >
-    {#snippet review(proposal, back)}
-      <AttendanceReview
-        {proposal}
-        {training}
-        date={data.date}
-        roster={data.participants.map((p) => Number(p.id))}
-        onback={back}
-        onclose={closeAssistant}
-        onapplied={assistantApplied}
-        onpartial={() => (assistantSavedSome = true)}
-      />
-    {/snippet}
-  </AssistantDialog>
+  {#await Promise.all( [import('#lib/components/assistant/AssistantDialog.svelte'), import('#lib/components/assistant/AttendanceReview.svelte')] ) then [{ default: AssistantDialog }, { default: AttendanceReview }]}
+    <AssistantDialog
+      kind="attendance"
+      context={{ trainingId: training.id, date: data.date }}
+      onclose={closeAssistant}
+    >
+      {#snippet review(proposal, back)}
+        <AttendanceReview
+          {proposal}
+          {training}
+          date={data.date}
+          roster={data.participants.map((p) => Number(p.id))}
+          onback={back}
+          onclose={closeAssistant}
+          onapplied={assistantApplied}
+          onpartial={() => (assistantSavedSome = true)}
+        />
+      {/snippet}
+    </AssistantDialog>
+  {/await}
 {/if}

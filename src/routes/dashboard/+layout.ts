@@ -1,7 +1,8 @@
 export const ssr = false;
 import { redirect } from '@sveltejs/kit';
+import { hydrateAssistantConfigured } from '#lib/assistant/client.ts';
 import { isModuleEnabled } from '#lib/integrationConfig.ts';
-import { loadIntegrationConfig } from '#lib/integrationConfigLoad.ts';
+import { hydrateIntegrationConfig, loadIntegrationConfig } from '#lib/integrationConfigLoad.ts';
 import {
   canGrade,
   canManageExams,
@@ -14,6 +15,12 @@ import {
 import type { LayoutLoad } from './$types';
 
 export const load: LayoutLoad = async ({ data, parent }) => {
+  // Hydrate synchronously before awaiting `parent()` so concurrent child page
+  // loads (`loadIntegrationConfig()`, `loadAssistantStatus()`) resolve with
+  // zero extra browser network round trips.
+  hydrateIntegrationConfig(data.integrationConfig);
+  hydrateAssistantConfigured(data.assistantConfigured);
+
   const { session, userProfile, access } = await parent();
   if (!session) {
     redirect(303, '/');
@@ -22,9 +29,8 @@ export const load: LayoutLoad = async ({ data, parent }) => {
     redirect(303, homePath(userProfile, access));
   }
 
-  // Which labels are no chips, trainer groups, provider names: once per
-  // session, before a page renders (never fails: the built-in rules apply).
-  // The admin's badges come from +layout.server.ts.
+  // Fallback when server data had no catalog (e.g. after invalidateIntegrationConfig()):
+  // once per session, before a page renders (never fails: the built-in rules apply).
   await loadIntegrationConfig();
 
   return {
@@ -32,6 +38,7 @@ export const load: LayoutLoad = async ({ data, parent }) => {
     userProfile,
     pendingUsers: data.pendingUsers,
     integrationAlert: data.integrationAlert,
+    assistantConfigured: data.assistantConfigured ?? false,
     // Viewers browse read-only; pages hide their add/edit/delete controls
     canWrite: isWriter(userProfile),
     // User management, merging duplicate members

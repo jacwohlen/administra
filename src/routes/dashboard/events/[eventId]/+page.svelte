@@ -2,6 +2,7 @@
   import MoreMenu from '#lib/components/MoreMenu.svelte';
   import type { PageData } from './$types';
   import { supabaseClient } from '#lib/supabase.ts';
+  import { invalidateQueryCache } from '#lib/queryCache.ts';
   import { _ } from 'svelte-i18n';
   import Fa from 'svelte-fa';
   import { toaster } from '#lib/toast.ts';
@@ -377,6 +378,8 @@
       }
 
       // Show success toast
+      invalidateQueryCache('events:');
+      invalidateQueryCache('dashboard:day:');
       toaster.success({ title: $_('page.events.deleteSuccess') });
 
       // Navigate back to events list
