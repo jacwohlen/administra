@@ -636,6 +636,14 @@
           "total": "Total"
         }
       },
+      "eventsHistory": {
+        "title": "Events",
+        "noItems": "No events this year",
+        "count": "Events attended",
+        "coachingDays": "Coaching days",
+        "fullDays": "{days, plural, one {1 day} other {# days}}",
+        "halfDays": "{days, plural, one {½ day} other {# × ½ day}}"
+      },
       "trainingsHistory": {
         "title": "Trainings History",
         "noItems": "No trainings registered"

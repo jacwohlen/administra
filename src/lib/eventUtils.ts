@@ -91,6 +91,34 @@ export function coachingDayCounts(
   return { full, half, days: full + half / 2 };
 }
 
+/** An event a member attended (event_logs), as the member profile lists it */
+export interface AttendedEvent extends CoachingEntry {
+  /** Attended as a coach: then coachDay says what each day counts */
+  isCoach: boolean;
+  event: EventSpan & { id: number | string; title: string; section: string | null };
+}
+
+/**
+ * The events a person attended between from and to (inclusive), latest
+ * first: per event the days inside the range and, for a coach, the coaching
+ * days they count (a half day 0.5; 0 for a participant). Unlike
+ * coachingDayCounts, a day coached at two events is listed with each.
+ */
+export function eventHistory<T extends CoachingEntry & { isCoach: boolean }>(
+  entries: T[],
+  from: string,
+  to: string
+): (T & { days: number; value: number })[] {
+  return entries
+    .map((entry) => {
+      const days = eventDays(entry.event, from, to).length;
+      const value = entry.isCoach ? days * coachDayValue(entry.coachDay) : 0;
+      return { ...entry, days, value };
+    })
+    .filter((entry) => entry.days > 0)
+    .sort((a, b) => (a.event.date === b.event.date ? 0 : a.event.date < b.event.date ? 1 : -1));
+}
+
 /**
  * The days of an event as shown: 14.11.2026, 14.–16.11.2026,
  * 28.11. – 02.12.2026, 30.12.2026 – 02.01.2027.

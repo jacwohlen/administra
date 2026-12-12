@@ -12,7 +12,7 @@
   import MemberMedals from '#lib/components/MemberMedals.svelte';
   import { beltRingColor, highestGrade, medalTally } from '#lib/gradeUtils.ts';
   import type { Log, MemberAchievements, PastEvent, PrivateDetails } from '#lib/models.ts';
-  import type { CoachingEntry } from '#lib/eventUtils.ts';
+  import type { AttendedEvent } from '#lib/eventUtils.ts';
   import { calculateAge } from '#lib/utils.ts';
   import MemberLogs from './MemberLogs.svelte';
 
@@ -36,7 +36,7 @@
     editing = null,
     initialActivityDates = null,
     initialYearLogs = null,
-    initialYearCoaching = null,
+    initialYearEvents = null,
     photoAction,
     children
   }: {
@@ -65,7 +65,7 @@
     /** Pre-started promises from `+page.ts` to avoid post-mount waterfalls */
     initialActivityDates?: Promise<string[]> | null;
     initialYearLogs?: Promise<Log[]> | null;
-    initialYearCoaching?: Promise<CoachingEntry[]> | null;
+    initialYearEvents?: Promise<AttendedEvent[]> | null;
     /** Controls placed on the avatar, e.g. the staff photo menu */
     photoAction?: Snippet;
     /** Extra sections before the achievements, e.g. the exam registration (club) */
@@ -269,7 +269,7 @@
       memberId={String(id)}
       {linkToTraining}
       initialLogs={initialYearLogs}
-      initialCoaching={initialYearCoaching}
+      initialEvents={initialYearEvents}
     />
   {/if}
 </div>
