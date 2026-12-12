@@ -9,6 +9,7 @@ import {
   attendanceTimestamp,
   coachDayValue,
   coachingDayCounts,
+  eventHistory,
   compareCheckinPeople,
   matchesCheckinSearch,
   endsOnOrAfter,
@@ -354,5 +355,39 @@ describe('the check-in list', () => {
     expect(matchesCheckinSearch(anna, 'mül an')).toBe(true);
     expect(matchesCheckinSearch(anna, 'ller')).toBe(false);
     expect(matchesCheckinSearch(anna, 'mül ben')).toBe(false);
+  });
+});
+
+describe('eventHistory', () => {
+  it('lists the events attended in the range, latest first, with their days', () => {
+    const history = eventHistory(
+      [
+        { isCoach: true, coachDay: 'half', event: { date: '2026-03-14' } },
+        { isCoach: true, coachDay: 'full', event: { date: '2026-05-01', date_to: '2026-05-03' } },
+        { isCoach: false, coachDay: 'full', event: { date: '2026-09-12', date_to: '2026-09-13' } },
+        { isCoach: true, coachDay: 'half', event: { date: '2026-12-31', date_to: '2027-01-02' } },
+        { isCoach: true, coachDay: 'full', event: { date: '2025-11-01' } }
+      ],
+      '2026-01-01',
+      '2026-12-31'
+    );
+    expect(history.map((e) => [e.event.date, e.days, e.value])).toEqual([
+      ['2026-12-31', 1, 0.5],
+      ['2026-09-12', 2, 0],
+      ['2026-05-01', 3, 3],
+      ['2026-03-14', 1, 0.5]
+    ]);
+  });
+
+  it('keeps a day coached at two events with each', () => {
+    const history = eventHistory(
+      [
+        { isCoach: true, coachDay: 'full', event: { date: '2026-06-20' } },
+        { isCoach: true, coachDay: 'half', event: { date: '2026-06-20' } }
+      ],
+      '2026-01-01',
+      '2026-12-31'
+    );
+    expect(history).toHaveLength(2);
   });
 });

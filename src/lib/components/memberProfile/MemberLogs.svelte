@@ -5,21 +5,22 @@
   import { supabaseClient } from '#lib/supabase.ts';
   import { _ } from 'svelte-i18n';
   import type { CoachDay, Log } from '#lib/models.ts';
-  import { coachingDayCounts, endsOnOrAfter, type CoachingEntry } from '#lib/eventUtils.ts';
+  import { coachingDayCounts, endsOnOrAfter, type AttendedEvent } from '#lib/eventUtils.ts';
   import AttendanceGraph from './AttendanceGraph.svelte';
   import AttendanceLog from './AttendanceLog.svelte';
   import AttendanceSummary from './AttendanceSummary.svelte';
+  import EventLog from './EventLog.svelte';
 
   let {
     memberId,
     linkToTraining = true,
     initialLogs = null,
-    initialCoaching = null
+    initialEvents = null
   }: {
     memberId: string;
     linkToTraining?: boolean;
     initialLogs?: Promise<Log[]> | null;
-    initialCoaching?: Promise<CoachingEntry[]> | null;
+    initialEvents?: Promise<AttendedEvent[]> | null;
   } = $props();
 
   let year = $state(new Date().getFullYear());
@@ -28,7 +29,7 @@
   // svelte-ignore state_referenced_locally
   let l: Promise<Log[]> = $state(initialLogs ?? getLogs());
   // svelte-ignore state_referenced_locally
-  let coaching: Promise<CoachingEntry[]> = $state(initialCoaching ?? getCoaching());
+  let events: Promise<AttendedEvent[]> = $state(initialEvents ?? getEvents());
 
   async function getLogs() {
     // Fetch logs
@@ -48,29 +49,32 @@
     return data;
   }
 
-  /** Events coached: every day of the event in the year counts, full or half */
-  async function getCoaching(): Promise<CoachingEntry[]> {
+  /** Events attended in the year, as participant or coach (a coach's days count full or half) */
+  async function getEvents(): Promise<AttendedEvent[]> {
     const from = year + '-01-01';
     const to = year + '-12-31';
     const { error, data } = await supabaseClient
       .from('event_logs')
-      .select('coachDay, events:eventId!inner ( date, date_to )')
+      .select('isCoach, coachDay, events:eventId!inner ( id, title, section, date, date_to )')
       .eq('memberId', memberId)
-      .eq('isCoach', true)
       .lte('events.date', to)
       .or(endsOnOrAfter(from), { referencedTable: 'events' })
-      .returns<{ coachDay: CoachDay; events: { date: string; date_to: string | null } }[]>();
+      .returns<{ isCoach: boolean; coachDay: CoachDay; events: AttendedEvent['event'] }[]>();
 
     if (error) {
       throw err(404, error.message);
     }
 
-    return data.map((row) => ({ coachDay: row.coachDay, event: row.events }));
+    return data.map((row) => ({
+      isCoach: row.isCoach,
+      coachDay: row.coachDay,
+      event: row.events
+    }));
   }
 
   function load() {
     l = getLogs();
-    coaching = getCoaching();
+    events = getEvents();
   }
 
   async function previousYear() {
@@ -83,10 +87,14 @@
     load();
   }
 
-  function yearStats(logs: Log[], entries: CoachingEntry[]) {
+  function yearStats(logs: Log[], entries: AttendedEvent[]) {
     const asMainTrainer = logs.filter((log) => log.trainerRole === 'main_trainer').length;
     const asAssistant = logs.filter((log) => log.trainerRole === 'assistant').length;
-    const days = coachingDayCounts(entries, year + '-01-01', year + '-12-31');
+    const days = coachingDayCounts(
+      entries.filter((e) => e.isCoach),
+      year + '-01-01',
+      year + '-12-31'
+    );
     return [
       {
         label: 'page.members.attendance.attended',
@@ -126,7 +134,7 @@
   </div>
 
   <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-    {#await Promise.all([l, coaching])}
+    {#await Promise.all([l, events])}
       {#each [0, 1, 2, 3, 4, 5] as i (i)}
         <div class="placeholder h-16 animate-pulse"></div>
       {/each}
@@ -149,4 +157,7 @@
 </section>
 <section class="card border border-surface-200-800 p-4">
   <AttendanceLog logs={l} {linkToTraining} />
+</section>
+<section class="card border border-surface-200-800 p-4">
+  <EventLog {events} {year} linkToEvent={linkToTraining} />
 </section>
