@@ -639,11 +639,10 @@
       "eventsHistory": {
         "title": "Events",
         "noItems": "No events this year",
-        "summary": "{events, plural, one {# event} other {# events}}",
-        "summaryCoaching": "{events, plural, one {# event} other {# events}}, {coached} of them as coach with {days} coaching days",
-        "participant": "Participant",
-        "coachFullDays": "Coach · {days, plural, one {1 day} other {# days}}",
-        "coachHalfDays": "Coach · {days, plural, one {½ day} other {# × ½ day}}"
+        "count": "Events attended",
+        "coachingDays": "Coaching days",
+        "fullDays": "{days, plural, one {1 day} other {# days}}",
+        "halfDays": "{days, plural, one {½ day} other {# × ½ day}}"
       },
       "trainingsHistory": {
         "title": "Trainings History",

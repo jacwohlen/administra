@@ -1,13 +1,14 @@
 <script lang="ts">
   import Fa from 'svelte-fa';
-  import { faChevronRight } from '@fortawesome/free-solid-svg-icons';
+  import { faCalendarDays, faChevronRight } from '@fortawesome/free-solid-svg-icons';
   import { _ } from 'svelte-i18n';
   import { displayConfig } from '#lib/appSettings.ts';
   import { eventHistory, formatEventDates, type AttendedEvent } from '#lib/eventUtils.ts';
 
   // The events a member attended in the year shown by MemberLogs, as
   // participant or coach (with the days each coaching counts, a half day
-  // 0.5), next to the training history.
+  // 0.5), next to the training history. Styled like the training history
+  // and the event check-in (judo icon for coaches, counts as chips).
   let {
     events,
     year,
@@ -24,29 +25,9 @@
     return eventHistory(entries, `${year}-01-01`, `${year}-12-31`);
   }
 
-  function summary(list: ReturnType<typeof history>): string {
-    const coached = list.filter((e) => e.isCoach);
-    if (coached.length === 0) {
-      return $_('page.members.eventsHistory.summary', { values: { events: list.length } });
-    }
-    const sum = coached.reduce((s, e) => s + e.value, 0);
-    return $_('page.members.eventsHistory.summaryCoaching', {
-      values: {
-        events: list.length,
-        coached: coached.length,
-        days: Number.isInteger(sum) ? String(sum) : sum.toFixed(1)
-      }
-    });
-  }
-
-  function role(entry: ReturnType<typeof history>[number]): string {
-    if (!entry.isCoach) return $_('page.members.eventsHistory.participant');
-    return $_(
-      entry.coachDay === 'half'
-        ? 'page.members.eventsHistory.coachHalfDays'
-        : 'page.members.eventsHistory.coachFullDays',
-      { values: { days: entry.days } }
-    );
+  function coachingDays(list: ReturnType<typeof history>): string {
+    const sum = list.reduce((s, e) => s + e.value, 0);
+    return Number.isInteger(sum) ? String(sum) : sum.toFixed(1);
   }
 </script>
 
@@ -55,32 +36,61 @@
     <div class="font-semibold">{formatEventDates(entry.event)}</div>
     <div class="text-sm text-surface-600-400 truncate">{entry.event.title}</div>
   </div>
-  {#if entry.event.section}
-    <span class="chip preset-tonal-secondary text-sm hidden sm:inline-flex">
-      {entry.event.section}
+  {#if entry.isCoach}
+    <span class="chip preset-tonal-success text-sm flex-none" title={$_('page.events.coach')}>
+      <img class="inline-block w-3.5" src="/judo-icon.svg" alt={$_('page.events.coach')} />
+      <span>
+        {$_(
+          entry.coachDay === 'half'
+            ? 'page.members.eventsHistory.halfDays'
+            : 'page.members.eventsHistory.fullDays',
+          { values: { days: entry.days } }
+        )}
+      </span>
     </span>
   {/if}
-  <span
-    class="chip text-sm flex-none {entry.isCoach ? 'preset-tonal-primary' : 'preset-tonal-surface'}"
-  >
-    {role(entry)}
-  </span>
+  {#if entry.event.section}
+    <span class="chip preset-tonal-secondary text-sm">{entry.event.section}</span>
+  {/if}
 {/snippet}
 
+<div class="flex flex-wrap items-center gap-2 mb-3">
+  <h3 class="mr-auto mb-0!">{$_('page.members.eventsHistory.title')}</h3>
+  {#await events then entries}
+    {@const list = history(entries)}
+    {#if list.length > 0}
+      <span
+        class="chip bg-surface-100-900 text-surface-900-50"
+        title={$_('page.members.eventsHistory.count')}
+      >
+        <Fa icon={faCalendarDays} size="sm" />
+        <span class="tabular-nums">{list.length}</span>
+      </span>
+      {#if list.some((e) => e.isCoach)}
+        <span
+          class="chip bg-surface-100-900 text-surface-900-50"
+          title={$_('page.members.eventsHistory.coachingDays')}
+        >
+          <img
+            class="inline-block w-3.5"
+            src="/judo-icon.svg"
+            alt={$_('page.members.eventsHistory.coachingDays')}
+          />
+          <span class="tabular-nums">{coachingDays(list)}</span>
+        </span>
+      {/if}
+    {/if}
+  {:catch}
+    <!-- shown below -->
+  {/await}
+</div>
 {#await events}
-  <h3>{$_('page.members.eventsHistory.title')}</h3>
   <div class="space-y-2">
     <div class="placeholder animate-pulse"></div>
     <div class="placeholder animate-pulse"></div>
   </div>
 {:then entries}
   {@const list = history(entries)}
-  <div class="flex flex-wrap items-baseline justify-between gap-x-4">
-    <h3>{$_('page.members.eventsHistory.title')}</h3>
-    {#if list.length > 0}
-      <span class="text-sm text-surface-600-400 tabular-nums">{summary(list)}</span>
-    {/if}
-  </div>
   <ul class="flex flex-col">
     {#each list.slice(0, currentItem) as entry (`${entry.event.id}`)}
       <li>
@@ -113,6 +123,5 @@
     </span>
   {/if}
 {:catch}
-  <h3>{$_('page.members.eventsHistory.title')}</h3>
   <p class="text-sm text-error-600-400">{$_('page.stats.loadError')}</p>
 {/await}

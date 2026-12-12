@@ -639,11 +639,10 @@
       "eventsHistory": {
         "title": "Anlässe",
         "noItems": "Keine Anlässe in diesem Jahr",
-        "summary": "{events, plural, one {# Anlass} other {# Anlässe}}",
-        "summaryCoaching": "{events, plural, one {# Anlass} other {# Anlässe}}, davon {coached} als Coach mit {days} Coaching-Tagen",
-        "participant": "Teilnahme",
-        "coachFullDays": "Coach · {days, plural, one {1 Tag} other {# Tage}}",
-        "coachHalfDays": "Coach · {days, plural, one {½ Tag} other {# × ½ Tag}}"
+        "count": "Besuchte Anlässe",
+        "coachingDays": "Coaching-Tage",
+        "fullDays": "{days, plural, one {1 Tag} other {# Tage}}",
+        "halfDays": "{days, plural, one {½ Tag} other {# × ½ Tag}}"
       },
       "trainingsHistory": {
         "title": "Trainingsverlauf",
