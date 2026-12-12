@@ -13,7 +13,7 @@ import type {
   PastEvent
 } from '#lib/models.ts';
 import { activityStart } from '#lib/activityUtils.ts';
-import { endsOnOrAfter, type CoachingEntry } from '#lib/eventUtils.ts';
+import { endsOnOrAfter, type AttendedEvent } from '#lib/eventUtils.ts';
 import { supabaseClient } from '#lib/supabase.ts';
 import { getBadgeDefinitions, getGradeDefinitions } from '#lib/referenceData.ts';
 
@@ -52,25 +52,28 @@ export const load = (async ({ params, depends }) => {
     return data ?? [];
   });
 
-  const yearCoaching: Promise<CoachingEntry[]> = Promise.resolve(
+  const yearEvents: Promise<AttendedEvent[]> = Promise.resolve(
     supabaseClient
       .from('event_logs')
-      .select('coachDay, events:eventId!inner ( date, date_to )')
+      .select('isCoach, coachDay, events:eventId!inner ( id, title, section, date, date_to )')
       .eq('memberId', memberId)
-      .eq('isCoach', true)
       .lte('events.date', yearTo)
       .or(endsOnOrAfter(yearFrom), { referencedTable: 'events' })
-      .returns<{ coachDay: CoachDay; events: { date: string; date_to: string | null } }[]>()
+      .returns<{ isCoach: boolean; coachDay: CoachDay; events: AttendedEvent['event'] }[]>()
   ).then(({ data, error }) => {
     if (error) throw err(404, error.message);
-    return (data ?? []).map((row) => ({ coachDay: row.coachDay, event: row.events }));
+    return (data ?? []).map((row) => ({
+      isCoach: row.isCoach,
+      coachDay: row.coachDay,
+      event: row.events
+    }));
   });
 
   // Suppress unhandled rejections if the user navigates away before streamed
   // promises settle or if memberResult throws 404 below.
   activityDates.catch(() => {});
   yearLogs.catch(() => {});
-  yearCoaching.catch(() => {});
+  yearEvents.catch(() => {});
 
   // Start all memberId-scoped queries in parallel with the member row itself
   // (no two-stage waterfall). The 512px Storage photo upgrades asynchronously
@@ -135,6 +138,6 @@ export const load = (async ({ params, depends }) => {
     managedBy: list<{ connection: string }>(linkResult)[0]?.connection ?? null,
     activityDates,
     yearLogs,
-    yearCoaching
+    yearEvents
   };
 }) satisfies PageLoad;

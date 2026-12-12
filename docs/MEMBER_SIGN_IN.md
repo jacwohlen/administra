@@ -3,7 +3,8 @@
 Club members with an active or passive membership sign in themselves with
 the email address the club has on file and get a personal area at `/club`:
 
-- **Mein Profil** – own grades, medals, badges, attendance and contact
+- **Mein Profil** – own grades, medals, badges, attendance (trainings, and the
+  events attended as participant or coach with the coaching days) and contact
   details. A parent whose email is on file for several children sees those
   whose membership counts and switches between them at the top.
 - **Mitglieder** – directory of active and passive members who trained in

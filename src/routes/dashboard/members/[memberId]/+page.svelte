@@ -504,7 +504,7 @@
       editing={canWrite ? { events: data.pastEvents, onchanged: refresh } : null}
       initialActivityDates={data.activityDates}
       initialYearLogs={data.yearLogs}
-      initialYearCoaching={data.yearCoaching}
+      initialYearEvents={data.yearEvents}
     >
       {#snippet photoAction()}
         {#if canWrite}
